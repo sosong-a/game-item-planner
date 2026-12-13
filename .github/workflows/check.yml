@@ -1,0 +1,115 @@
+name: Check index.html
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: HTML & JS syntax check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check HTML structure and inline JS syntax
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+
+          const target = 'index.html';
+          if (!fs.existsSync(target)) {
+            console.error(`ERROR: ${target} が見つかりません`);
+            process.exit(1);
+          }
+
+          const html = fs.readFileSync(target, 'utf8');
+          const errors = [];
+
+          // 1. 基本構造のチェック
+          if (!/<!doctype\s+html>/i.test(html)) {
+            errors.push('<!DOCTYPE html> が見つかりません');
+          }
+          if (!/<\/body>/i.test(html)) {
+            errors.push('</body> が見つかりません（コピペが途中で切れている可能性があります）');
+          }
+          if (!/<\/html>/i.test(html)) {
+            errors.push('</html> が見つかりません（コピペが途中で切れている可能性があります）');
+          }
+
+          // 2. script / style の開閉タグ数チェック
+          for (const tag of ['script', 'style']) {
+            const openCount = (html.match(new RegExp(`<${tag}\\b[^>]*>`, 'gi')) || []).length;
+            const closeCount = (html.match(new RegExp(`</${tag}>`, 'gi')) || []).length;
+            if (openCount !== closeCount) {
+              errors.push(`<${tag}> の開始タグ (${openCount}) と終了タグ (${closeCount}) の数が一致しません`);
+            }
+          }
+
+          // 3. インライン <script> の JavaScript 構文チェック
+          const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+          let match;
+          let scriptIndex = 0;
+          let checkedCount = 0;
+
+          while ((match = scriptRegex.exec(html)) !== null) {
+            scriptIndex += 1;
+            const attrs = match[1] || '';
+            const code = match[2] || '';
+
+            // 外部スクリプト (src="...") や空タグはスキップ
+            if (/\bsrc\s*=/i.test(attrs) || !code.trim()) {
+              continue;
+            }
+
+            // JSON データ用 script はスキップ
+            if (/\btype\s*=\s*["']application\/(?:ld\+)?json["']/i.test(attrs)) {
+              continue;
+            }
+
+            // エラー時の行番号を index.html に合わせるため先頭を改行で埋める
+            const openTagEnd = match.index + match[0].indexOf('>') + 1;
+            const lineOffset = html.slice(0, openTagEnd).split('\n').length - 1;
+            const paddedCode = '\n'.repeat(lineOffset) + code;
+
+            const isModule = /\btype\s*=\s*["']module["']/i.test(attrs);
+            const ext = isModule ? '.mjs' : '.js';
+            const tmpFile = path.join(os.tmpdir(), `check-inline-${scriptIndex}${ext}`);
+
+            try {
+              fs.writeFileSync(tmpFile, paddedCode, 'utf8');
+              const res = spawnSync(process.execPath, ['--check', tmpFile], { encoding: 'utf8' });
+              checkedCount += 1;
+              if (res.status !== 0) {
+                errors.push(`インライン <script> #${scriptIndex} (開始行: ${lineOffset + 1}) に構文エラーがあります:\n${(res.stderr || res.stdout).trim()}`);
+              }
+            } finally {
+              fs.rmSync(tmpFile, { force: true });
+            }
+          }
+
+          if (errors.length > 0) {
+            console.error('チェックに失敗しました:');
+            for (const err of errors) {
+              console.error(`- ${err}`);
+            }
+            process.exit(1);
+          }
+
+          console.log(`OK: ${target} の基本構造とインライン <script> (${checkedCount} ブロック) に構文エラーはありませんでした。`);
+          EOF
