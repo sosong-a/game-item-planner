@@ -1,0 +1,20 @@
+# OS が自動生成するファイル
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# エディタ・IDE の設定や一時ファイル
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# バックアップ・一時ファイル
+*.bak
+*.tmp
+*.log
+
+# 環境変数ファイル（うっかりコミットするのを防止）
+.env
+.env.*
