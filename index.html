@@ -12,109 +12,21 @@
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
     <!-- Font Awesome (アイコン用) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script>
-        /**
-         * 作成フォームの記録モード切り替え（daily: 獲得数を入力 / total: 総所持数から逆算）
-         */
-        function selectFormRecordMode(mode) {
-            const modeInput = document.getElementById('recordModeInput');
-            if (modeInput) modeInput.value = mode;
-
-            const btnDaily = document.getElementById('modeBtnDaily');
-            const btnTotal = document.getElementById('modeBtnTotal');
-            if (!btnDaily || !btnTotal) return;
-
-            if (mode === 'total') {
-                btnTotal.className = 'px-3 py-2 rounded-md border-2 border-cyan-400 bg-cyan-400/20 text-cyan-300 text-xs font-bold text-left transition-colors tap-bounce';
-                btnDaily.className = 'px-3 py-2 rounded-md border-2 border-white/50 bg-black text-slate-300 hover:border-amber-400 text-xs font-bold text-left transition-colors tap-bounce';
-            } else {
-                btnDaily.className = 'px-3 py-2 rounded-md border-2 border-amber-400 bg-amber-400/20 text-amber-300 text-xs font-bold text-left transition-colors tap-bounce';
-                btnTotal.className = 'px-3 py-2 rounded-md border-2 border-white/50 bg-black text-slate-300 hover:border-cyan-400 text-xs font-bold text-left transition-colors tap-bounce';
-            }
-        }
-
-        /**
-         * 詳細画面の記録モード切り替え（daily: 獲得数入力 / total: 総所持数から逆算）
-         */
-        function setDetailRecordMode(newMode, skipConvert = false) {
-            const modeInput = document.getElementById('detailRecordModeInput');
-            const prevMode = modeInput ? modeInput.value : 'daily';
-            if (modeInput) modeInput.value = newMode;
-
-            const btnDaily = document.getElementById('detailModeBtnDaily');
-            const btnTotal = document.getElementById('detailModeBtnTotal');
-            if (btnDaily && btnTotal) {
-                if (newMode === 'total') {
-                    btnTotal.className = 'px-2.5 py-1 text-xs font-bold bg-cyan-400 text-black transition-colors';
-                    btnDaily.className = 'px-2.5 py-1 text-xs font-bold bg-black text-slate-300 hover:text-white transition-colors';
-                } else {
-                    btnDaily.className = 'px-2.5 py-1 text-xs font-bold bg-amber-400 text-black transition-colors';
-                    btnTotal.className = 'px-2.5 py-1 text-xs font-bold bg-black text-slate-300 hover:text-white transition-colors';
-                }
-            }
-
-            if (!skipConvert && prevMode !== newMode) {
-                const baseAmount = parseGameNumber(document.getElementById('detailBaseAmountInput').value);
-                const inputs = Array.from(document.querySelectorAll('.detail-day-input'));
-                let runningTotal = baseAmount;
-
-                inputs.forEach(inp => {
-                    const raw = inp.value.trim();
-                    if (raw === '') return;
-                    const val = parseGameNumber(raw);
-                    if (prevMode === 'daily' && newMode === 'total') {
-                        runningTotal += val;
-                        inp.value = formatGameNumber(runningTotal);
-                    } else if (prevMode === 'total' && newMode === 'daily') {
-                        const gained = Math.max(0, val - runningTotal);
-                        runningTotal = Math.max(runningTotal, val);
-                        inp.value = formatGameNumber(gained);
-                    }
-                });
-                if (typeof onDetailInputChanged === 'function') onDetailInputChanged();
-            } else {
-                if (typeof recalculateDetailFromInputs === 'function') recalculateDetailFromInputs();
-            }
-        }
-    </script>
-    <style>
-        /* レトロRPGコマンドウィンドウ風スタイル（ドラクエ風） */
-        @keyframes cursorBlink {
-            0%, 100% { opacity: 1; transform: translateX(0); }
-            50% { opacity: 0.35; transform: translateX(2px); }
-        }
-        .rpg-cursor {
-            display: inline-block;
-            animation: cursorBlink 0.9s infinite;
-        }
-        .rpg-window {
-            background-color: #060913;
-            border: 3px solid #ffffff;
-            box-shadow: inset 0 0 0 2px #060913, inset 0 0 0 4px #94a3b8, 0 8px 24px rgba(0, 0, 0, 0.75);
-            border-radius: 10px;
-        }
-        .rpg-window-gold {
-            background-color: #080d1a;
-            border: 3px solid #facc15;
-            box-shadow: inset 0 0 0 2px #080d1a, inset 0 0 0 4px #ca8a04, 0 8px 24px rgba(0, 0, 0, 0.8);
-            border-radius: 10px;
-        }
-        .rpg-btn:hover .btn-arrow {
-            opacity: 1;
-        }
-        .tap-bounce:active {
-            transform: scale(0.98);
-        }
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #060913; }
-        ::-webkit-scrollbar-thumb { background: #ffffff; border-radius: 2px; }
-        input.ime-halfwidth {
-            ime-mode: disabled;
-        }
-        input.ime-fullwidth {
-            ime-mode: active;
-        }
-    </style>
+    <!-- カスタムCSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <!--
+      === ファイル構成ガイド（AI・メンテナンス用） ===
+      このアプリは ES Modules 構成です。修正内容に応じて以下のファイルを参照してください。
+      - css/style.css     : RPGウィンドウ等のカスタムデザイン
+      - js/state.js       : 共有データ（目標リスト・表示モード等）
+      - js/storage.js     : localStorage 保存・読込 / JSON エクスポート・インポート
+      - js/utils.js       : 単位変換(k/M/B/aa)・日付・IME制御・ランク/色判定・トースト
+      - js/i18n.js        : 漢字・ひらがな切り替え辞書と表示更新
+      - js/calendar.js    : カレンダーモーダル
+      - js/home-view.js   : ホーム画面（ノルマ計算・目標設定フォーム・一覧カード・削除）
+      - js/detail-view.js : 詳細画面（日別記録リスト・インライン編集・自動保存）
+      - js/main.js        : 起動時の初期化・各要素へのイベント登録（addEventListener）
+    -->
 </head>
 <body class="dark bg-[#03050a] text-white min-h-screen flex flex-col selection:bg-amber-400 selection:text-black tracking-wide overflow-x-hidden">
 
@@ -142,12 +54,12 @@
 
             <!-- 下段（操作ボタン・ステータス群：スマホでは横幅いっぱいに均等配置） -->
             <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
-                <button type="button" id="unitModeToggleBtn" onclick="toggleUnitDisplayMode()"
+                <button type="button" id="unitModeToggleBtn"
                     class="w-full sm:w-auto px-1.5 sm:px-2.5 py-1.5 rounded-md bg-black text-cyan-300 hover:bg-cyan-400 hover:text-black border-2 border-cyan-400 transition-colors tap-bounce text-[10px] sm:text-xs font-bold text-center truncate"
                     title="K / M / B / T / Qa / Qi / Sx / Sp などの単位表示をきりかえる">
                     単位: 通常数値
                 </button>
-                <button type="button" id="scriptToggleBtn" onclick="toggleScriptMode()"
+                <button type="button" id="scriptToggleBtn"
                     class="w-full sm:w-auto px-1.5 sm:px-2.5 py-1.5 rounded-md bg-black text-amber-300 hover:bg-amber-400 hover:text-black border-2 border-amber-400 transition-colors tap-bounce text-[10px] sm:text-xs font-bold text-center truncate"
                     title="ひらがな / 漢字を きりかえる">
                     ひらがなにする
@@ -183,13 +95,13 @@
                         </span>
                     </div>
 
-                    <form id="calcForm" onsubmit="handleSaveQuota(event)" class="space-y-4">
+                    <form id="calcForm" class="space-y-4">
                         <input type="hidden" id="editRowIndex" value="">
 
                         <!-- アイテム名 -->
                         <div>
                             <label for="itemNameInput" data-i18n="labelItemName" class="block text-xs font-bold text-amber-300 mb-1.5">◆ もくひょう・アイテムめい（にんい）</label>
-                            <input type="text" id="itemNameInput" lang="ja" inputmode="text" onfocus="activateFullWidthInput(this)" placeholder="れい: イベントメダル（くうらんOK）"
+                            <input type="text" id="itemNameInput" lang="ja" inputmode="text" placeholder="れい: イベントメダル（くうらんOK）"
                                 class="ime-fullwidth w-full px-3 sm:px-3.5 py-2.5 rounded-md border-2 border-white bg-black text-white text-base sm:text-sm focus:outline-none focus:border-amber-400 transition-colors">
                         </div>
 
@@ -198,14 +110,11 @@
                             <div>
                                 <label for="targetAmountInput" class="block text-xs font-bold text-amber-300 mb-1.5"><span data-i18n="labelTargetAmount">◆ もくひょうすう</span> <span class="text-rose-400">*</span></label>
                                 <input type="text" id="targetAmountInput" required inputmode="text" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="れい: 5000 / 1.5Sx"
-                                    onfocus="activateHalfWidthInput(this)" oninput="enforceGameNumericInput(this, event); calculateQuota();" oncompositionend="enforceGameNumericInput(this); calculateQuota();"
                                     class="ime-halfwidth w-full px-3 sm:px-3.5 py-2.5 rounded-md border-2 border-white bg-black text-white text-base sm:text-sm font-bold focus:outline-none focus:border-amber-400 transition-colors">
                             </div>
                             <div>
                                 <label for="currentAmountInput" class="block text-xs font-bold text-amber-300 mb-1.5"><span data-i18n="labelCurrentAmount">◆ いまの しょじすう</span> <span class="text-rose-400">*</span></label>
                                 <input type="text" id="currentAmountInput" required inputmode="text" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="れい: 1200 / 500Qi"
-                                    onfocus="activateHalfWidthInput(this)" oninput="enforceGameNumericInput(this, event); calculateQuota();" oncompositionend="enforceGameNumericInput(this); calculateQuota();"
-                                    onkeydown="if(event.key==='Enter' && !event.isComposing){ event.preventDefault(); openCalendarModal('start'); }"
                                     class="ime-halfwidth w-full px-3 sm:px-3.5 py-2.5 rounded-md border-2 border-white bg-black text-white text-base sm:text-sm font-bold focus:outline-none focus:border-amber-400 transition-colors">
                             </div>
                         </div>
@@ -218,7 +127,7 @@
                             <label data-i18n="labelRecordMode" class="block text-xs font-bold text-amber-300 mb-1.5">◆ 毎日の記録モード（後で変更可）</label>
                             <input type="hidden" id="recordModeInput" value="daily">
                             <div class="grid grid-cols-2 gap-2">
-                                <button type="button" id="modeBtnDaily" onclick="selectFormRecordMode('daily')"
+                                <button type="button" id="modeBtnDaily"
                                     class="px-2.5 sm:px-3 py-2.5 rounded-md border-2 border-amber-400 bg-amber-400/20 text-amber-300 text-xs font-bold text-left transition-colors tap-bounce">
                                     <div class="flex items-center justify-between gap-1">
                                         <span data-i18n="modeDailyTitle" class="leading-tight">獲得数を入力</span>
@@ -226,7 +135,7 @@
                                     </div>
                                     <p data-i18n="modeDailyDesc" class="text-[10px] text-slate-300 font-normal mt-1 leading-tight">毎日稼いだ分を入力</p>
                                 </button>
-                                <button type="button" id="modeBtnTotal" onclick="selectFormRecordMode('total')"
+                                <button type="button" id="modeBtnTotal"
                                     class="px-2.5 sm:px-3 py-2.5 rounded-md border-2 border-white/50 bg-black text-slate-300 hover:border-cyan-400 text-xs font-bold text-left transition-colors tap-bounce">
                                     <div class="flex items-center justify-between gap-1">
                                         <span data-i18n="modeTotalTitle" class="leading-tight">総所持数から逆算</span>
@@ -242,7 +151,7 @@
                             <div>
                                 <label class="block text-xs font-bold text-amber-300 mb-1.5"><span data-i18n="labelStartDate">◆ かいしび</span> <span class="text-rose-400">*</span></label>
                                 <input type="hidden" id="startDateInput" required>
-                                <button type="button" id="startDateBtn" onclick="openCalendarModal('start')"
+                                <button type="button" id="startDateBtn"
                                     class="w-full px-2.5 sm:px-3 py-2.5 rounded-md border-2 border-white bg-black hover:border-amber-400 text-left text-xs sm:text-sm cursor-pointer focus:outline-none focus:border-amber-400 flex items-center justify-between transition-colors tap-bounce min-h-[42px]">
                                     <span id="startDateDisplay" class="text-slate-400 truncate">カレンダーを ひらく</span>
                                     <i class="fa-regular fa-calendar text-amber-300 ml-1 shrink-0"></i>
@@ -251,7 +160,7 @@
                             <div>
                                 <label class="block text-xs font-bold text-amber-300 mb-1.5"><span data-i18n="labelEndDate">◆ しゅうりょうび</span> <span class="text-rose-400">*</span></label>
                                 <input type="hidden" id="endDateInput" required>
-                                <button type="button" id="endDateBtn" onclick="openCalendarModal('end')"
+                                <button type="button" id="endDateBtn"
                                     class="w-full px-2.5 sm:px-3 py-2.5 rounded-md border-2 border-white bg-black hover:border-amber-400 text-left text-xs sm:text-sm cursor-pointer focus:outline-none focus:border-amber-400 flex items-center justify-between transition-colors tap-bounce min-h-[42px]">
                                     <span id="endDateDisplay" class="text-slate-400 truncate">カレンダーを ひらく</span>
                                     <i class="fa-regular fa-calendar text-amber-300 ml-1 shrink-0"></i>
@@ -295,7 +204,7 @@
                                 <span class="btn-arrow opacity-100 text-amber-400">▶</span>
                                 <span id="submitBtnText">きろくを ほぞんする</span>
                             </button>
-                            <button type="button" id="cancelEditBtn" data-i18n="cancelBtn" onclick="resetFormMode()" class="hidden px-3.5 py-2.5 bg-black hover:bg-rose-600 text-white border-2 border-white font-bold text-sm rounded-md transition-colors tap-bounce shrink-0">
+                            <button type="button" id="cancelEditBtn" data-i18n="cancelBtn" class="hidden px-3.5 py-2.5 bg-black hover:bg-rose-600 text-white border-2 border-white font-bold text-sm rounded-md transition-colors tap-bounce shrink-0">
                                 やめる
                             </button>
                         </div>
@@ -313,13 +222,13 @@
                             きろくは このブラウザの <code>localStorage</code> に じどうほぞんされます。べつのたんまつへ うつすときは バックアップを つかってください。
                         </p>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" data-i18n="exportBtn" onclick="exportLocalDataJson()"
+                            <button type="button" data-i18n="exportBtn" data-action="export-json"
                                 class="px-3 py-2 rounded-md bg-black hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400 font-bold transition-colors tap-bounce">
                                 <i class="fa-solid fa-download mr-1"></i>JSONでほぞん
                             </button>
                             <label class="px-3 py-2 rounded-md bg-black hover:bg-cyan-400 text-cyan-300 hover:text-black border border-cyan-400 font-bold transition-colors cursor-pointer tap-bounce inline-flex items-center">
                                 <i class="fa-solid fa-upload mr-1"></i><span data-i18n="importBtn">JSONからよみこみ</span>
-                                <input type="file" accept=".json,application/json" onchange="importLocalDataJson(event)" class="hidden">
+                                <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
                             </label>
                         </div>
                     </div>
@@ -347,16 +256,16 @@
 
                     <div id="bulkActionBar" class="hidden px-4 sm:px-5 py-2.5 bg-black border-b-2 border-white/40 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <label class="inline-flex items-center space-x-2 cursor-pointer select-none font-bold text-white hover:text-amber-300 py-1">
-                            <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this.checked)"
+                            <input type="checkbox" id="selectAllCheckbox"
                                 class="w-4 h-4 accent-amber-400 cursor-pointer">
                             <span data-i18n="selectAllLabel">すべて えらぶ</span>
                         </label>
                         <div class="flex items-center space-x-2">
-                            <button type="button" id="bulkDeleteSelectedBtn" onclick="confirmBulkDelete('selected')" disabled
+                            <button type="button" id="bulkDeleteSelectedBtn" disabled
                                 class="px-2.5 sm:px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-600 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-slate-600 disabled:cursor-not-allowed text-white border border-white font-bold transition-colors flex items-center space-x-1 tap-bounce">
                                 <span><span data-i18n="deleteSelectedLabel">えらんだものを けす</span> (<span id="selectedCountLabel">0</span>)</span>
                             </button>
-                            <button type="button" data-i18n="deleteAllLabel" onclick="confirmBulkDelete('all')"
+                            <button type="button" data-i18n="deleteAllLabel" data-action="bulk-delete-all"
                                 class="px-2.5 sm:px-3 py-1.5 rounded-md bg-black hover:bg-rose-800 text-rose-300 border border-rose-400 font-bold transition-colors flex items-center space-x-1 tap-bounce">
                                 すべて けす
                             </button>
@@ -385,10 +294,10 @@
     <!-- 目標専用ページ（日別獲得数入力・進捗管理ビュー） -->
     <section id="detailView" class="hidden relative z-10 flex-grow max-w-4xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" data-i18n="backToListBtn" onclick="closeGoalDetail()" class="inline-flex items-center space-x-1.5 px-3 sm:px-4 py-2 rounded-md bg-black hover:bg-white text-white hover:text-black font-bold text-xs sm:text-sm border-2 border-white transition-colors tap-bounce">
+            <button type="button" data-i18n="backToListBtn" data-action="close-detail" class="inline-flex items-center space-x-1.5 px-3 sm:px-4 py-2 rounded-md bg-black hover:bg-white text-white hover:text-black font-bold text-xs sm:text-sm border-2 border-white transition-colors tap-bounce">
                 ◀ いちらんへ もどる
             </button>
-            <button type="button" data-i18n="editGoalBtn" onclick="editCurrentDetailGoal()" class="inline-flex items-center space-x-1.5 px-3 sm:px-3.5 py-2 rounded-md bg-black hover:bg-amber-400 text-amber-300 hover:text-black font-bold text-xs border-2 border-amber-400 transition-colors tap-bounce">
+            <button type="button" data-i18n="editGoalBtn" data-action="edit-current-detail" class="inline-flex items-center space-x-1.5 px-3 sm:px-3.5 py-2 rounded-md bg-black hover:bg-amber-400 text-amber-300 hover:text-black font-bold text-xs border-2 border-amber-400 transition-colors tap-bounce">
                 ◆ もくひょうすう・きかんを へんこう
             </button>
         </div>
@@ -414,7 +323,7 @@
                             <h2 id="detailTitleText" class="text-lg sm:text-2xl font-bold text-white tracking-wider break-words">
                                 もくひょうめい
                             </h2>
-                            <button type="button" onclick="toggleDetailFieldEdit('title', true)"
+                            <button type="button" data-edit-field="title"
                                 class="px-2.5 py-1.5 rounded-md bg-black hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400 text-xs font-bold transition-colors tap-bounce shrink-0"
                                 title="なまえを へんしゅう">
                                 <i class="fa-solid fa-pen"></i>
@@ -422,11 +331,8 @@
                         </div>
                         <div id="detailTitleEditRow" class="hidden flex items-center space-x-2">
                             <input type="text" id="detailTitleInput" lang="ja" inputmode="text"
-                                onfocus="activateFullWidthInput(this)"
-                                onblur="handleDetailFieldBlur('title', event)"
-                                onkeydown="if(event.key==='Enter'){ event.preventDefault(); toggleDetailFieldEdit('title', false, true); } else if(event.key==='Escape'){ event.preventDefault(); cancelDetailFieldEdit('title'); }"
                                 class="ime-fullwidth flex-1 min-w-0 px-3 py-1.5 rounded-md border-2 border-amber-400 bg-black text-base sm:text-xl font-bold text-white tracking-wider focus:outline-none">
-                            <button type="button" data-confirm-btn="title" onmousedown="event.preventDefault()" onclick="toggleDetailFieldEdit('title', false, true)"
+                            <button type="button" data-confirm-btn="title"
                                 class="px-3 py-2 rounded-md bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition-colors tap-bounce shrink-0">
                                 <i class="fa-solid fa-check mr-1"></i>OK
                             </button>
@@ -439,25 +345,25 @@
                         <input type="hidden" id="detailEndDateInput">
                         <div id="detailPeriodDisplayRow" class="inline-flex items-center space-x-2">
                             <span id="detailPeriodText" class="text-white font-bold">2026/1/1 〜 2026/1/7</span>
-                            <button type="button" onclick="toggleDetailFieldEdit('period', true)"
+                            <button type="button" data-edit-field="period"
                                 class="px-2 py-1 rounded-md bg-black hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400 text-[11px] font-bold transition-colors tap-bounce"
                                 title="きかんを へんしゅう">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
                         </div>
                         <div id="detailPeriodEditRow" class="hidden flex flex-wrap items-center gap-1.5">
-                            <button type="button" onclick="openCalendarModal('detailStart')"
+                            <button type="button" data-cal-target="detailStart"
                                 class="px-2.5 py-1.5 rounded-md border border-amber-400 bg-black hover:bg-amber-400/20 text-white font-bold inline-flex items-center space-x-1.5 transition-colors tap-bounce">
                                 <span id="detailStartDateDisplay">2026/1/1</span>
                                 <i class="fa-regular fa-calendar text-amber-300"></i>
                             </button>
                             <span class="text-amber-200 font-bold">〜</span>
-                            <button type="button" onclick="openCalendarModal('detailEnd')"
+                            <button type="button" data-cal-target="detailEnd"
                                 class="px-2.5 py-1.5 rounded-md border border-amber-400 bg-black hover:bg-amber-400/20 text-white font-bold inline-flex items-center space-x-1.5 transition-colors tap-bounce">
                                 <span id="detailEndDateDisplay">2026/1/7</span>
                                 <i class="fa-regular fa-calendar text-amber-300"></i>
                             </button>
-                            <button type="button" data-confirm-btn="period" onclick="toggleDetailFieldEdit('period', false, true)"
+                            <button type="button" data-confirm-btn="period"
                                 class="px-3 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition-colors tap-bounce">
                                 <i class="fa-solid fa-check"></i>
                             </button>
@@ -479,7 +385,7 @@
                 <div class="bg-black border-2 border-white/60 rounded-md p-2.5 flex flex-col justify-center">
                     <div class="flex items-center justify-center space-x-1.5 mb-1">
                         <span data-i18n="detailTargetLabel" class="text-[11px] sm:text-xs text-slate-300">もくひょうすう</span>
-                        <button type="button" onclick="toggleDetailFieldEdit('target', true)"
+                        <button type="button" data-edit-field="target"
                             class="px-1.5 py-0.5 rounded-xs bg-black hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400/80 text-[10px] transition-colors tap-bounce"
                             title="もくひょうすうを へんしゅう">
                             <i class="fa-solid fa-pen"></i>
@@ -490,13 +396,8 @@
                     </div>
                     <div id="detailTargetEditRow" class="hidden flex items-center space-x-1">
                         <input type="text" id="detailTargetInput" inputmode="text" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false"
-                            onfocus="activateHalfWidthInput(this)"
-                            oninput="enforceGameNumericInput(this, event);"
-                            oncompositionend="enforceGameNumericInput(this);"
-                            onblur="handleDetailFieldBlur('target', event)"
-                            onkeydown="if(event.key==='Enter'){ event.preventDefault(); toggleDetailFieldEdit('target', false, true); } else if(event.key==='Escape'){ event.preventDefault(); cancelDetailFieldEdit('target'); }"
                             class="ime-halfwidth w-full min-w-0 px-1.5 py-1 rounded-xs border border-amber-400 bg-black text-center text-base font-bold text-amber-300 focus:outline-none">
-                        <button type="button" data-confirm-btn="target" onmousedown="event.preventDefault()" onclick="toggleDetailFieldEdit('target', false, true)"
+                        <button type="button" data-confirm-btn="target"
                             class="px-2 py-1.5 rounded-xs bg-amber-400 text-black font-bold text-xs shrink-0">
                             <i class="fa-solid fa-check"></i>
                         </button>
@@ -505,7 +406,7 @@
                 <div class="bg-black border-2 border-white/60 rounded-md p-2.5 flex flex-col justify-center">
                     <div class="flex items-center justify-center space-x-1.5 mb-1">
                         <span data-i18n="detailInitialLabel" class="text-[11px] sm:text-xs text-slate-300">さいしょの しょじすう</span>
-                        <button type="button" onclick="toggleDetailFieldEdit('base', true)"
+                        <button type="button" data-edit-field="base"
                             class="px-1.5 py-0.5 rounded-xs bg-black hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400/80 text-[10px] transition-colors tap-bounce"
                             title="さいしょの しょじすうを へんしゅう">
                             <i class="fa-solid fa-pen"></i>
@@ -516,13 +417,8 @@
                     </div>
                     <div id="detailBaseEditRow" class="hidden flex items-center space-x-1">
                         <input type="text" id="detailBaseAmountInput" inputmode="text" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false"
-                            onfocus="activateHalfWidthInput(this)"
-                            oninput="enforceGameNumericInput(this, event);"
-                            oncompositionend="enforceGameNumericInput(this);"
-                            onblur="handleDetailFieldBlur('base', event)"
-                            onkeydown="if(event.key==='Enter'){ event.preventDefault(); toggleDetailFieldEdit('base', false, true); } else if(event.key==='Escape'){ event.preventDefault(); cancelDetailFieldEdit('base'); }"
                             class="ime-halfwidth w-full min-w-0 px-1.5 py-1 rounded-xs border border-amber-400 bg-black text-center text-base font-bold text-white focus:outline-none">
-                        <button type="button" data-confirm-btn="base" onmousedown="event.preventDefault()" onclick="toggleDetailFieldEdit('base', false, true)"
+                        <button type="button" data-confirm-btn="base"
                             class="px-2 py-1.5 rounded-xs bg-amber-400 text-black font-bold text-xs shrink-0">
                             <i class="fa-solid fa-check"></i>
                         </button>
@@ -564,7 +460,7 @@
                     <div id="detailAutoSaveStatus" class="px-2.5 sm:px-3 py-1.5 rounded-md bg-black text-emerald-300 border-2 border-emerald-400 text-xs font-bold flex items-center space-x-1.5">
                         <span>● 保存済み</span>
                     </div>
-                    <button type="button" id="manualSaveDetailBtn" onclick="saveDetailLogsToLocal(false)"
+                    <button type="button" id="manualSaveDetailBtn"
                         class="px-3.5 py-1.5 rounded-md bg-emerald-400 hover:bg-emerald-300 text-black border-2 border-white text-xs font-bold flex items-center space-x-1.5 transition-colors tap-bounce">
                         <i class="fa-solid fa-check"></i>
                         <span data-i18n="saveDetailBtn">記録を保存</span>
@@ -572,22 +468,17 @@
                 </div>
             </div>
 
-            <!-- モード切替＆逆算計算バー -->
-            <div class="px-4 sm:px-5 py-2.5 bg-black border-b-2 border-white/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-200">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span data-i18n="detailModeSwitchLabel" class="font-bold text-white">記録モード:</span>
-                    <input type="hidden" id="detailRecordModeInput" value="daily">
             <!-- モード切替バー -->
             <div class="px-4 sm:px-5 py-2.5 bg-black border-b-2 border-white/40 flex flex-wrap items-center justify-between gap-2.5 text-xs text-amber-200">
                 <div class="flex flex-wrap items-center gap-2">
                     <span data-i18n="detailModeSwitchLabel" class="font-bold text-white">記録モード:</span>
                     <input type="hidden" id="detailRecordModeInput" value="daily">
                     <div class="inline-flex rounded-md border border-white/60 overflow-hidden">
-                        <button type="button" id="detailModeBtnDaily" onclick="setDetailRecordMode('daily')"
+                        <button type="button" id="detailModeBtnDaily"
                             class="px-2.5 py-1.5 text-xs font-bold bg-amber-400 text-black transition-colors">
                             <span data-i18n="modeDailyTitle">獲得数を入力</span>
                         </button>
-                        <button type="button" id="detailModeBtnTotal" onclick="setDetailRecordMode('total')"
+                        <button type="button" id="detailModeBtnTotal"
                             class="px-2.5 py-1.5 text-xs font-bold bg-black text-slate-300 hover:text-white transition-colors">
                             <span data-i18n="modeTotalTitle">総所持数から逆算</span>
                         </button>
@@ -612,10 +503,10 @@
                 <span data-i18n="deleteModalWarn" class="text-xs text-slate-400">※けした きろくは もとには もどりません。</span>
             </p>
             <div class="flex space-x-3 justify-end">
-                <button type="button" data-i18n="noBtn" onclick="closeDeleteModal()" class="px-4 py-2 text-sm font-bold text-white bg-black hover:bg-white hover:text-black border-2 border-white rounded-md transition-colors tap-bounce">
+                <button type="button" data-i18n="noBtn" data-action="close-delete-modal" class="px-4 py-2 text-sm font-bold text-white bg-black hover:bg-white hover:text-black border-2 border-white rounded-md transition-colors tap-bounce">
                     いいえ
                 </button>
-                <button type="button" id="confirmDeleteBtn" data-i18n="yesDeleteBtn" onclick="executeDeleteRow()" class="px-4 py-2 text-sm font-bold text-white bg-rose-700 hover:bg-rose-600 border-2 border-white rounded-md transition-colors tap-bounce">
+                <button type="button" id="confirmDeleteBtn" data-i18n="yesDeleteBtn" class="px-4 py-2 text-sm font-bold text-white bg-rose-700 hover:bg-rose-600 border-2 border-white rounded-md transition-colors tap-bounce">
                     はい（けす）
                 </button>
             </div>
@@ -623,24 +514,24 @@
     </div>
 
     <!-- カスタムカレンダー選択モーダル -->
-    <div id="calendarModal" onclick="if(event.target===this) closeCalendarModal()" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4">
+    <div id="calendarModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4">
         <div class="rpg-window max-w-sm w-full p-4 sm:p-5">
             <div class="flex items-center justify-between border-b-2 border-white/30 pb-2.5 mb-3">
                 <div class="flex items-center space-x-2">
                     <span class="rpg-cursor text-amber-300">▶</span>
                     <h3 id="calendarModalTitle" class="text-base font-bold text-white">ひづけを えらぶ</h3>
                 </div>
-                <button type="button" data-i18n="closeBtn" onclick="closeCalendarModal()" class="text-xs font-bold text-slate-300 hover:text-amber-300 px-2.5 py-1.5 border border-white/50 rounded-md">
+                <button type="button" data-i18n="closeBtn" data-action="close-calendar" class="text-xs font-bold text-slate-300 hover:text-amber-300 px-2.5 py-1.5 border border-white/50 rounded-md">
                     とじる
                 </button>
             </div>
 
             <div class="flex items-center justify-between mb-3 bg-black border-2 border-white/60 rounded-md px-2 py-1.5">
-                <button type="button" data-i18n="prevMonthBtn" onclick="changeCalendarMonth(-1)" class="px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-400 hover:text-black rounded-xs transition-colors tap-bounce">
+                <button type="button" data-i18n="prevMonthBtn" data-action="prev-month" class="px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-400 hover:text-black rounded-xs transition-colors tap-bounce">
                     ◀ まえのつき
                 </button>
                 <span id="calendarMonthLabel" class="text-sm font-bold text-amber-300">2026ねん 12がつ</span>
-                <button type="button" data-i18n="nextMonthBtn" onclick="changeCalendarMonth(1)" class="px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-400 hover:text-black rounded-xs transition-colors tap-bounce">
+                <button type="button" data-i18n="nextMonthBtn" data-action="next-month" class="px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-400 hover:text-black rounded-xs transition-colors tap-bounce">
                     つぎのつき ▶
                 </button>
             </div>
@@ -658,1751 +549,16 @@
             <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
 
             <div class="mt-4 pt-3 border-t border-white/30 flex items-center justify-between text-xs">
-                <button type="button" data-i18n="selectTodayBtn" onclick="selectCalendarToday()" class="px-3.5 py-2 bg-black hover:bg-white text-amber-300 hover:text-black border border-amber-400 rounded-md font-bold transition-colors tap-bounce">
+                <button type="button" data-i18n="selectTodayBtn" data-action="select-today" class="px-3.5 py-2 bg-black hover:bg-white text-amber-300 hover:text-black border border-amber-400 rounded-md font-bold transition-colors tap-bounce">
                     今日を選ぶ
                 </button>
-                <button type="button" data-i18n="clearBtn" onclick="clearCalendarSelection()" class="px-3.5 py-2 bg-black hover:bg-rose-700 text-slate-300 hover:text-white border border-white/50 rounded-md font-bold transition-colors tap-bounce">
+                <button type="button" data-i18n="clearBtn" data-action="clear-calendar" class="px-3.5 py-2 bg-black hover:bg-rose-700 text-slate-300 hover:text-white border border-white/50 rounded-md font-bold transition-colors tap-bounce">
                     クリア
                 </button>
             </div>
         </div>
     </div>
 
-    <script>
-        let goalRows = [];
-        let pendingDeleteIndex = null;
-        let selectedRowIndices = new Set();
-        let activeDetailRowIndex = null;
-        const LOCAL_STORAGE_ROWS_KEY = 'rpgQuotaGoals_v1';
-        const LEGACY_STORAGE_KEY = 'rpgQuotaCachedRows_v1';
-
-        /**
-         * localStorage へ目標リストを保存
-         */
-        function saveGoalsToLocalStorage() {
-            const isKanji = scriptMode === 'kanji';
-            try {
-                localStorage.setItem(LOCAL_STORAGE_ROWS_KEY, JSON.stringify(goalRows));
-                const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                const syncLabel = document.getElementById('lastSyncedLabel');
-                if (syncLabel) {
-                    syncLabel.innerHTML = isKanji
-                        ? `<span class="text-emerald-400">●</span> <span>最終保存: ${nowStr}</span>`
-                        : `<span class="text-emerald-400">●</span> <span>さいしゅうほぞん: ${nowStr}</span>`;
-                }
-                updateSyncBadge('ok', isKanji ? 'ローカル保存 ON' : 'ローカルほぞん ON');
-                return true;
-            } catch (e) {
-                console.error('localStorage保存エラー:', e);
-                updateSyncBadge('error', isKanji ? '保存容量エラー' : 'ほぞんエラー');
-                showToast(isKanji ? 'ブラウザへの保存に失敗しました（容量上限など）' : 'ブラウザへの ほぞんに しっぱいしました', 'error');
-                return false;
-            }
-        }
-
-        /**
-         * localStorage から目標リストを読み込み（旧キーからの移行にも対応）
-         */
-        function loadGoalsFromLocalStorage() {
-            try {
-                let raw = localStorage.getItem(LOCAL_STORAGE_ROWS_KEY);
-                if (!raw) {
-                    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-                    if (legacyRaw) {
-                        raw = legacyRaw;
-                        localStorage.setItem(LOCAL_STORAGE_ROWS_KEY, legacyRaw);
-                    }
-                }
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed;
-                }
-            } catch (e) {
-                console.error('localStorage読み込みエラー:', e);
-            }
-            return [];
-        }
-
-        /**
-         * バックアップ用 JSON エクスポート
-         */
-        function exportLocalDataJson() {
-            const isKanji = scriptMode === 'kanji';
-            try {
-                const blob = new Blob([JSON.stringify(goalRows, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `quest-quota-backup-${formatDateForInput(new Date())}.json`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-                showToast(isKanji ? 'バックアップファイルを保存しました' : 'バックアップファイルを ほぞんしました', 'success');
-            } catch (e) {
-                showToast(isKanji ? 'エクスポートに失敗しました' : 'エクスポートに しっぱいしました', 'error');
-            }
-        }
-
-        /**
-         * バックアップ用 JSON インポート
-         */
-        function importLocalDataJson(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-            const isKanji = scriptMode === 'kanji';
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                try {
-                    const parsed = JSON.parse(String(e.target.result));
-                    if (!Array.isArray(parsed)) throw new Error('Invalid format');
-                    goalRows = parsed;
-                    saveGoalsToLocalStorage();
-                    renderItemsList();
-                    showToast(isKanji ? `${goalRows.length} 件のデータを復元しました！` : `${goalRows.length} けんの データを ふくげんしました！`, 'success');
-                } catch (err) {
-                    showToast(isKanji ? 'JSONファイルの形式が正しくありません' : 'JSONファイルの けいしきが ただしくありません', 'error');
-                } finally {
-                    event.target.value = '';
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        const GAME_UNIT_NAMES = [
-            '', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No',
-            'Dc', 'Ud', 'Dd', 'Td', 'Qad', 'Qid', 'Sxd', 'Spd', 'Ocd', 'Nod',
-            'Vg', 'Uvg', 'Dvg', 'Tvg', 'Qavg', 'Qivg', 'Sxvg', 'Spvg', 'Ocvg', 'Novg', 'Tg'
-        ];
-        // 初期表示は常に通常数値（raw）から開始する
-        let unitDisplayMode = 'raw';
-
-        function parseGameNumber(raw) {
-            if (raw === null || raw === undefined) return 0;
-            if (typeof raw === 'number') return isFinite(raw) ? raw : 0;
-
-            const cleaned = String(raw)
-                .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-                .replace(/[Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-                .replace(/[．。・]/g, '.')
-                .replace(/,/g, '')
-                .trim();
-
-            if (!cleaned) return 0;
-
-            const match = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z]*)$/);
-            if (!match) {
-                const fallback = Number(cleaned);
-                return isFinite(fallback) ? fallback : 0;
-            }
-
-            const num = parseFloat(match[1]);
-            const suffix = match[2];
-            if (!isFinite(num)) return 0;
-            if (!suffix) return num;
-
-            const suffixLower = suffix.toLowerCase();
-            const stdIdx = GAME_UNIT_NAMES.findIndex(u => u && u.toLowerCase() === suffixLower);
-            if (stdIdx > 0) return num * Math.pow(1000, stdIdx);
-
-            if (/^[a-z]{2}$/.test(suffixLower)) {
-                const c1 = suffixLower.charCodeAt(0) - 97;
-                const c2 = suffixLower.charCodeAt(1) - 97;
-                const aaOrder = c1 * 26 + c2;
-                return num * Math.pow(1000, 12 + aaOrder);
-            }
-            return num;
-        }
-
-        function formatGameNumber(val) {
-            const num = Number(val);
-            if (!isFinite(num) || num === 0) return '0';
-            const abs = Math.abs(num);
-
-            if (unitDisplayMode === 'raw' && abs < 1e21) return Math.round(num).toLocaleString('ja-JP');
-            if (abs < 1000) return Number.isInteger(num) ? num.toLocaleString('ja-JP') : num.toFixed(2).replace(/\.?0+$/, '');
-
-            const tier = Math.floor(Math.log10(abs) / 3);
-            if (tier < GAME_UNIT_NAMES.length) {
-                const scaled = num / Math.pow(1000, tier);
-                const formatted = Math.abs(scaled) >= 100 ? scaled.toFixed(1).replace(/\.0$/, '') : scaled.toFixed(2).replace(/\.?0+$/, '');
-                return `${formatted}${GAME_UNIT_NAMES[tier]}`;
-            }
-
-            const aaOrder = tier - 12;
-            if (aaOrder >= 0 && aaOrder < 26 * 26) {
-                const c1 = String.fromCharCode(97 + Math.floor(aaOrder / 26));
-                const c2 = String.fromCharCode(97 + (aaOrder % 26));
-                const scaled = num / Math.pow(1000, tier);
-                const formatted = Math.abs(scaled) >= 100 ? scaled.toFixed(1).replace(/\.0$/, '') : scaled.toFixed(2).replace(/\.?0+$/, '');
-                return `${formatted}${c1}${c2}`;
-            }
-            return num.toExponential(2);
-        }
-
-        let scriptMode = localStorage.getItem('rpgQuotaScriptMode') || 'kanji';
-
-        const i18nDict = {
-            hiragana: {
-                appTitle: 'アイテムしゅうしゅう すすみぐあい',
-                appSubtitle: '▶ 1にちの もくひょうすうを けいさんして ブラウザに きろくします',
-                toggleScriptBtn: '漢字にする',
-                unitBtnAuto: '単位: じどう(Sx/Sp)',
-                unitBtnRaw: '単位: つうじょうすうち',
-                unitInputHint: '※ K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... や aa, ab などのたんいも にゅうりょくできます',
-                formTitle: 'もくひょうせってい',
-                editBadge: 'へんしゅうモード',
-                labelItemName: '◆ もくひょう・アイテムめい（にんい）',
-                placeholderItemName: 'れい: イベントメダル（くうらんOK）',
-                labelTargetAmount: '◆ もくひょうすう',
-                placeholderTargetAmount: 'れい: 5000 / 1.5Sx',
-                labelCurrentAmount: '◆ いまの しょじすう',
-                placeholderCurrentAmount: 'れい: 1200 / 500Qi',
-                labelStartDate: '◆ かいしび',
-                labelEndDate: '◆ しゅうりょうび',
-                openCalendar: 'カレンダーを ひらく',
-                resRemainingLabel: 'のこりひつよう',
-                unitPiece: 'こ',
-                resDaysPrefix: 'のこり',
-                unitDay: 'にち',
-                resDailyHeader: '【 1にちあたりの へいきんノルマ 】',
-                unitPiecePerDay: 'こ / にち',
-                resProgressLabel: 'たっせいりつ',
-                saveBtn: 'きろくを ほぞんする',
-                updateBtn: 'きろくを こうしんする',
-                cancelBtn: 'やめる',
-                storageSettingsTitle: '▶ データかんり（バックアップ・ふくげん）',
-                storageDesc: 'きろくは このブラウザの localStorage に じどうほぞんされます。べつのたんまつへ うつすときは バックアップを つかってください。',
-                exportBtn: 'JSONでほぞん',
-                importBtn: 'JSONからよみこみ',
-                openLabel: 'ひらく',
-                listTitle: 'きろくされた もくひょういちらん',
-                syncWaiting: 'ローカルほぞん じゅんびOK',
-                selectAllLabel: 'すべて えらぶ',
-                deleteSelectedLabel: 'えらんだものを けす',
-                deleteAllLabel: 'すべて けす',
-                quickJumpLabel: '▶ クイックいどう:',
-                footerHint: '▶ もくひょうを えらぶと ひべつの かくとくきろく がめんへ すすみます',
-                backToListBtn: '◀ いちらんへ もどる',
-                editGoalBtn: '◆ もくひょうすう・きかんを へんこう',
-                detailBadge: 'もくひょう しょうさい',
-                rankCriteriaHint: '（S:100% / A:70%〜 / B:30%〜 / C:0%〜）',
-                detailPeriodLabel: '◆ きかん:',
-                detailDailyLabel: '1にちの もくひょうめやす',
-                detailTargetLabel: 'もくひょうすう',
-                detailInitialLabel: 'さいしょの しょじすう',
-                detailCurrentLabel: 'いまの ごうけい',
-                detailRemainingLabel: 'あと ひつよう',
-                detailProgressLabel: 'ぜんたいの たっせいど',
-                dailyListTitle: 'ひべつ かくとくきろく',
-                dailyListDesc: 'すうじを いれたあと、みぎの「✓」ボタン（または うえの ほぞんボタン）で かくてい・きろくします',
-                saveDetailBtn: 'きろくを ほぞん',
-                labelRecordMode: '◆ まいにちの きろくモード（あとで へんこうか）',
-                modeDailyTitle: 'かくとくすうを にゅうりょく',
-                modeDailyDesc: 'まいにち かせいだぶんを にゅうりょく',
-                modeTotalTitle: 'そうしょじすうから ぎゃくさん',
-                modeTotalDesc: 'ぜんじつの しょじすうから じどうけいさん',
-                detailModeSwitchLabel: 'きろくモード:',
-                totalInputPlaceholder: 'そうしょじすう',
-                deleteModalTitle: 'きろくを けす',
-                deleteModalConfirm: 'の きろくを けして よろしいですか？',
-                deleteModalWarn: '※けした きろくは もとには もどりません。',
-                noBtn: 'いいえ',
-                yesDeleteBtn: 'はい（けす）',
-                closeBtn: 'とじる',
-                prevMonthBtn: '◀ まえのつき',
-                nextMonthBtn: 'つぎのつき ▶',
-                dowSun: 'にち',
-                dowMon: 'げつ',
-                dowTue: 'か',
-                dowWed: 'すい',
-                dowThu: 'もく',
-                dowFri: 'きん',
-                dowSat: 'ど',
-                selectTodayBtn: 'きょうを えらぶ',
-                clearBtn: 'クリア',
-                calStartTitle: 'かいしびを えらぶ',
-                calEndTitle: 'しゅうりょうびを えらぶ',
-                emptyListLine1: 'まだ もくひょうが きろくされていません。',
-                emptyListLine2: 'ひだりの「もくひょうせってい」から ほぞんしてください！',
-                cardPeriodPrefix: 'きかん:',
-                cardDailyQuotaLabel: '1にちノルマ:',
-                cardRemainingPrefix: 'のこり',
-                cardOpenDetailBtn: 'ひべつきろくを ひらく →',
-                resetDayBtn: 'とりけし',
-                inputPlaceholder: 'み入力'
-            },
-            kanji: {
-                appTitle: 'アイテム収集 進捗管理',
-                appSubtitle: '▶ 1日の目標数を計算してブラウザに記録します',
-                toggleScriptBtn: 'ひらがなにする',
-                unitBtnAuto: '単位: 自動(Sx/Sp)',
-                unitBtnRaw: '単位: 通常数値',
-                unitInputHint: '※ K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... や aa, ab などの単位も入力できます',
-                formTitle: '目標設定',
-                editBadge: '編集モード',
-                labelItemName: '◆ 目標・アイテム名（任意）',
-                placeholderItemName: '例: イベントメダル（空欄OK）',
-                labelTargetAmount: '◆ 目標数',
-                placeholderTargetAmount: '例: 5000 / 1.5Sx',
-                labelCurrentAmount: '◆ 現在の所持数',
-                placeholderCurrentAmount: '例: 1200 / 500Qi',
-                labelStartDate: '◆ 開始日',
-                labelEndDate: '◆ 終了日',
-                openCalendar: 'カレンダーを開く',
-                resRemainingLabel: '残り必要',
-                unitPiece: '個',
-                resDaysPrefix: '残り',
-                unitDay: '日',
-                resDailyHeader: '【 1日あたりの平均ノルマ 】',
-                unitPiecePerDay: '個 / 日',
-                resProgressLabel: '達成率',
-                saveBtn: '記録を保存する',
-                updateBtn: '記録を更新する',
-                cancelBtn: 'キャンセル',
-                storageSettingsTitle: '▶ データ管理（バックアップ・復元）',
-                storageDesc: '記録はこのブラウザの localStorage に自動保存されます。別端末へ移行する際はバックアップ機能をご利用ください。',
-                exportBtn: 'JSONで保存',
-                importBtn: 'JSONから読込',
-                openLabel: '開く',
-                listTitle: '記録された目標一覧',
-                syncWaiting: 'ローカル保存 準備OK',
-                selectAllLabel: 'すべて選択',
-                deleteSelectedLabel: '選択項目を削除',
-                deleteAllLabel: 'すべて削除',
-                quickJumpLabel: '▶ クイック移動:',
-                footerHint: '▶ 目標を選択すると日別の獲得記録画面へ進みます',
-                backToListBtn: '◀ 一覧へ戻る',
-                editGoalBtn: '◆ 目標数・期間を変更',
-                detailBadge: '目標詳細',
-                rankCriteriaHint: '（S:100% / A:70%〜 / B:30%〜 / C:0%〜）',
-                detailPeriodLabel: '◆ 期間:',
-                detailDailyLabel: '1日の目標目安',
-                detailTargetLabel: '目標数',
-                detailInitialLabel: '最初の所持数',
-                detailCurrentLabel: '現在の合計',
-                detailRemainingLabel: 'あと必要',
-                detailProgressLabel: '全体の達成度',
-                dailyListTitle: '日別獲得記録',
-                dailyListDesc: '数字を入力したあと、右の「✓」ボタン（または上の保存ボタン）で確定・記録します',
-                saveDetailBtn: '記録を保存',
-                labelRecordMode: '◆ 毎日の記録モード（後で変更可）',
-                modeDailyTitle: '獲得数を入力',
-                modeDailyDesc: '毎日稼いだ分を入力',
-                modeTotalTitle: '総所持数から逆算',
-                modeTotalDesc: '前日の所持数から自動計算',
-                detailModeSwitchLabel: '記録モード:',
-                totalInputPlaceholder: '総所持数',
-                deleteModalTitle: '記録を削除',
-                deleteModalConfirm: 'の記録を削除してよろしいですか？',
-                deleteModalWarn: '※削除した記録は元には戻りません。',
-                noBtn: 'いいえ',
-                yesDeleteBtn: 'はい（削除）',
-                closeBtn: '閉じる',
-                prevMonthBtn: '◀ 前月',
-                nextMonthBtn: '次月 ▶',
-                dowSun: '日',
-                dowMon: '月',
-                dowTue: '火',
-                dowWed: '水',
-                dowThu: '木',
-                dowFri: '金',
-                dowSat: '土',
-                selectTodayBtn: '今日を選ぶ',
-                clearBtn: 'クリア',
-                calStartTitle: '開始日を選ぶ',
-                calEndTitle: '終了日を選ぶ',
-                emptyListLine1: 'まだ目標が記録されていません。',
-                emptyListLine2: '左の「目標設定」から保存してください！',
-                cardPeriodPrefix: '期間:',
-                cardDailyQuotaLabel: '1日ノルマ:',
-                cardRemainingPrefix: '残り',
-                cardOpenDetailBtn: '日別記録を開く →',
-                resetDayBtn: '取消',
-                inputPlaceholder: '未入力'
-            }
-        };
-
-        function t(key) {
-            const pack = i18nDict[scriptMode] || i18nDict.kanji;
-            return pack[key] !== undefined ? pack[key] : (i18nDict.kanji[key] || key);
-        }
-
-        function applyScriptMode() {
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (key) el.textContent = t(key);
-            });
-            const toggleBtn = document.getElementById('scriptToggleBtn');
-            if (toggleBtn) toggleBtn.textContent = t('toggleScriptBtn');
-
-            const unitBtn = document.getElementById('unitModeToggleBtn');
-            if (unitBtn) unitBtn.textContent = unitDisplayMode === 'auto' ? t('unitBtnAuto') : t('unitBtnRaw');
-
-            const itemInp = document.getElementById('itemNameInput');
-            if (itemInp) itemInp.placeholder = t('placeholderItemName');
-            const targetInp = document.getElementById('targetAmountInput');
-            if (targetInp) targetInp.placeholder = t('placeholderTargetAmount');
-            const currInp = document.getElementById('currentAmountInput');
-            if (currInp) currInp.placeholder = t('placeholderCurrentAmount');
-
-            const editIdx = document.getElementById('editRowIndex');
-            const submitText = document.getElementById('submitBtnText');
-            if (submitText) {
-                submitText.textContent = (editIdx && editIdx.value !== '') ? t('updateBtn') : t('saveBtn');
-            }
-
-            updateSyncBadge('ok', scriptMode === 'kanji' ? 'ローカル保存 ON' : 'ローカルほぞん ON');
-            updateDatePlaceholders();
-            calculateQuota();
-            if (goalRows.length > 0) renderItemsList();
-            if (activeDetailRowIndex !== null) {
-                const sDate = document.getElementById('detailStartDateInput').value;
-                const eDate = document.getElementById('detailEndDateInput').value;
-                const currentLogs = {};
-                document.querySelectorAll('.detail-day-input').forEach(inp => {
-                    if (inp.value.trim() !== '') {
-                        currentLogs[inp.getAttribute('data-date')] = inp.value.trim();
-                    }
-                });
-                renderDetailDateRows(sDate, eDate, currentLogs);
-                recalculateDetailFromInputs();
-            }
-        }
-
-        function toggleScriptMode() {
-            scriptMode = scriptMode === 'hiragana' ? 'kanji' : 'hiragana';
-            localStorage.setItem('rpgQuotaScriptMode', scriptMode);
-            applyScriptMode();
-        }
-
-        function hasUnitInActiveValues() {
-            const unitPattern = /[a-zA-Z]/;
-
-            // 入力フォーム・詳細フォーム内の値をチェック
-            const fieldIds = ['targetAmountInput', 'currentAmountInput', 'detailTargetInput', 'detailBaseAmountInput'];
-            for (const id of fieldIds) {
-                const el = document.getElementById(id);
-                if (el && unitPattern.test(el.value)) return true;
-            }
-
-            // 詳細画面の日別入力欄をチェック
-            const dayInputs = document.querySelectorAll('.detail-day-input');
-            for (const inp of dayInputs) {
-                if (unitPattern.test(inp.value)) return true;
-            }
-
-            // 保存済みの目標データをチェック
-            for (const row of goalRows) {
-                if (!row) continue;
-                if (unitPattern.test(String(row[1] || '')) || unitPattern.test(String(row[2] || ''))) return true;
-                if (row[6]) {
-                    try {
-                        const meta = JSON.parse(String(row[6]));
-                        if (meta) {
-                            if (unitPattern.test(String(meta.rawTargetInput || '')) || unitPattern.test(String(meta.rawBaseInput || ''))) {
-                                return true;
-                            }
-                            if (meta.logs && typeof meta.logs === 'object') {
-                                for (const val of Object.values(meta.logs)) {
-                                    if (unitPattern.test(String(val || ''))) return true;
-                                }
-                            }
-                        }
-                    } catch (e) {}
-                }
-            }
-            return false;
-        }
-
-        function toggleUnitDisplayMode() {
-            if (unitDisplayMode === 'auto') {
-                if (hasUnitInActiveValues()) {
-                    const isKanji = scriptMode === 'kanji';
-                    showToast(
-                        isKanji
-                            ? 'アルファベット単位がついている状態で通常数値には切り替えられません'
-                            : 'アルファベットたんいが ついている じょうたいで つうじょうすうちには きりかえられません',
-                        'error'
-                    );
-                    return;
-                }
-                unitDisplayMode = 'raw';
-            } else {
-                unitDisplayMode = 'auto';
-            }
-            applyScriptMode();
-        }
-
-        function activateFullWidthInput(el) {
-            if (!el) return;
-            el.setAttribute('lang', 'ja');
-            el.setAttribute('inputmode', 'text');
-            el.style.imeMode = 'active';
-        }
-
-        function activateHalfWidthInput(el) {
-            if (!el) return;
-            el.setAttribute('inputmode', 'text');
-            el.setAttribute('lang', 'en');
-            el.style.imeMode = 'disabled';
-            enforceGameNumericInput(el);
-            try { el.select(); } catch (e) {}
-        }
-
-        function enforceGameNumericInput(el, event = null) {
-            if (!el) return;
-            if (event && event.isComposing) {
-                setTimeout(() => enforceGameNumericInput(el, null), 10);
-                return;
-            }
-
-            const orig = el.value;
-            const converted = orig
-                .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-                .replace(/[Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-                .replace(/[．。・]/g, '.')
-                .replace(/[^0-9.a-zA-Z]/g, '');
-            if (orig !== converted) {
-                const pos = el.selectionStart;
-                el.value = converted;
-                if (typeof pos === 'number') {
-                    const nextPos = Math.min(pos, converted.length);
-                    try { el.setSelectionRange(nextPos, nextPos); } catch (e) {}
-                }
-            }
-
-            // 単位（アルファベット）が入力されたら自動で Sx/Sp モードへ切り替える
-            if (/[a-zA-Z]/.test(el.value) && unitDisplayMode !== 'auto') {
-                unitDisplayMode = 'auto';
-                const unitBtn = document.getElementById('unitModeToggleBtn');
-                if (unitBtn) unitBtn.textContent = t('unitBtnAuto');
-            }
-        }
-
-        const itemNameInput = document.getElementById('itemNameInput');
-        const targetAmountInput = document.getElementById('targetAmountInput');
-        const currentAmountInput = document.getElementById('currentAmountInput');
-        const startDateInput = document.getElementById('startDateInput');
-        const endDateInput = document.getElementById('endDateInput');
-        const editRowIndexInput = document.getElementById('editRowIndex');
-
-        function updateSyncBadge(statusType, text) {
-            const dot = document.getElementById('syncDot');
-            const label = document.getElementById('syncStatusText');
-            if (!dot || !label) return;
-            label.textContent = text;
-            if (statusType === 'syncing') dot.className = 'w-2 h-2 mr-1.5 bg-amber-400 rounded-none animate-ping';
-            else if (statusType === 'error') dot.className = 'w-2 h-2 mr-1.5 bg-rose-500 rounded-none';
-            else dot.className = 'w-2 h-2 mr-1.5 bg-emerald-400 rounded-none animate-pulse';
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function formatDateForInput(dateObj) {
-            const y = dateObj.getFullYear();
-            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const d = String(dateObj.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
-        function normalizeDateStr(raw) {
-            if (!raw) return null;
-            const s = String(raw).trim();
-            const match = s.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-            if (match) return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-            const parsed = new Date(s);
-            if (!isNaN(parsed.getTime())) return formatDateForInput(parsed);
-            return null;
-        }
-
-        function formatJapaneseDate(dateStr) {
-            if (!dateStr) return '';
-            const parts = String(dateStr).split('-');
-            if (parts.length !== 3) return dateStr;
-            return `${Number(parts[0])}/${Number(parts[1])}/${Number(parts[2])}`;
-        }
-
-        function buildDateRangeArray(startStr, endStr) {
-            const start = new Date(startStr + 'T00:00:00');
-            const end = new Date(endStr + 'T00:00:00');
-            const list = [];
-            if (isNaN(start.getTime()) || isNaN(end.getTime())) return list;
-
-            const cur = new Date(start);
-            let safety = 0;
-            while (cur <= end && safety < 730) {
-                list.push(formatDateForInput(cur));
-                cur.setDate(cur.getDate() + 1);
-                safety++;
-            }
-            return list;
-        }
-
-        function getRankBadgeInfo(pct, hasLogged = true) {
-            if (!hasLogged) {
-                return { label: 'ランク なし', badgeClass: 'bg-slate-900 text-slate-400 border-slate-500' };
-            }
-            if (pct >= 100) {
-                return { label: '★ ランク S', badgeClass: 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-black border-white shadow-[0_0_10px_rgba(250,204,21,0.65)]' };
-            } else if (pct >= 70) {
-                return { label: '◆ ランク A', badgeClass: 'bg-emerald-400 text-black border-white shadow-[0_0_8px_rgba(52,211,153,0.45)]' };
-            } else if (pct >= 30) {
-                return { label: '▲ ランク B', badgeClass: 'bg-sky-400 text-black border-white' };
-            }
-            return { label: '● ランク C', badgeClass: 'bg-rose-950/90 text-rose-300 border-rose-400' };
-        }
-
-        function getProgressColorTheme(pct) {
-            if (pct >= 100) {
-                return {
-                    barClass: 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 shadow-[0_0_10px_rgba(250,204,21,0.7)]',
-                    textClass: 'text-amber-300'
-                };
-            } else if (pct >= 70) {
-                return {
-                    barClass: 'bg-emerald-400',
-                    textClass: 'text-emerald-300'
-                };
-            } else if (pct >= 30) {
-                return {
-                    barClass: 'bg-sky-400',
-                    textClass: 'text-sky-300'
-                };
-            }
-            return {
-                barClass: 'bg-rose-400',
-                textClass: 'text-rose-300'
-            };
-        }
-
-        let activeCalendarTarget = null;
-        let calendarViewYear = new Date().getFullYear();
-        let calendarViewMonth = new Date().getMonth();
-
-        function updateDatePlaceholders() {
-            const startVal = startDateInput ? startDateInput.value : '';
-            const endVal = endDateInput ? endDateInput.value : '';
-            const startDisp = document.getElementById('startDateDisplay');
-            const endDisp = document.getElementById('endDateDisplay');
-            const openText = t('openCalendar');
-
-            if (startDisp) {
-                startDisp.textContent = startVal ? formatJapaneseDate(startVal) : openText;
-                startDisp.className = startVal ? 'text-white font-bold' : 'text-slate-400';
-            }
-            if (endDisp) {
-                endDisp.textContent = endVal ? formatJapaneseDate(endVal) : openText;
-                endDisp.className = endVal ? 'text-white font-bold' : 'text-slate-400';
-            }
-        }
-
-        function initDefaultDates() {
-            if (startDateInput) startDateInput.value = '';
-            if (endDateInput) endDateInput.value = '';
-            updateDatePlaceholders();
-        }
-
-        function openCalendarModal(target) {
-            activeCalendarTarget = target;
-            const modal = document.getElementById('calendarModal');
-            const titleEl = document.getElementById('calendarModalTitle');
-
-            let currentVal = '';
-            if (target === 'start') { titleEl.textContent = t('calStartTitle'); currentVal = startDateInput.value; }
-            else if (target === 'end') { titleEl.textContent = t('calEndTitle'); currentVal = endDateInput.value; }
-            else if (target === 'detailStart') { titleEl.textContent = t('calStartTitle'); currentVal = document.getElementById('detailStartDateInput').value; }
-            else if (target === 'detailEnd') { titleEl.textContent = t('calEndTitle'); currentVal = document.getElementById('detailEndDateInput').value; }
-
-            const baseDate = currentVal ? new Date(currentVal + 'T00:00:00') : new Date();
-            calendarViewYear = baseDate.getFullYear();
-            calendarViewMonth = baseDate.getMonth();
-
-            renderCalendarGrid();
-            modal.classList.remove('hidden');
-        }
-
-        function closeCalendarModal() {
-            document.getElementById('calendarModal').classList.add('hidden');
-            activeCalendarTarget = null;
-        }
-
-        function changeCalendarMonth(delta) {
-            calendarViewMonth += delta;
-            if (calendarViewMonth < 0) { calendarViewMonth = 11; calendarViewYear--; }
-            else if (calendarViewMonth > 11) { calendarViewMonth = 0; calendarViewYear++; }
-            renderCalendarGrid();
-        }
-
-        function renderCalendarGrid() {
-            const monthLabel = document.getElementById('calendarMonthLabel');
-            const grid = document.getElementById('calendarDaysGrid');
-            monthLabel.textContent = `${calendarViewYear}/${calendarViewMonth + 1}`;
-
-            let selectedStr = '';
-            if (activeCalendarTarget === 'start') selectedStr = startDateInput.value;
-            else if (activeCalendarTarget === 'end') selectedStr = endDateInput.value;
-            else if (activeCalendarTarget === 'detailStart') selectedStr = document.getElementById('detailStartDateInput').value;
-            else if (activeCalendarTarget === 'detailEnd') selectedStr = document.getElementById('detailEndDateInput').value;
-
-            const todayStr = formatDateForInput(new Date());
-            const firstDay = new Date(calendarViewYear, calendarViewMonth, 1).getDay();
-            const daysInMonth = new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate();
-
-            let html = '';
-            for (let i = 0; i < firstDay; i++) html += `<div class="p-2"></div>`;
-
-            for (let d = 1; d <= daysInMonth; d++) {
-                const dateStr = `${calendarViewYear}-${String(calendarViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                const isSelected = dateStr === selectedStr;
-                const isToday = dateStr === todayStr;
-
-                let btnClass = 'p-2 rounded-md font-bold transition-colors tap-bounce ';
-                if (isSelected) btnClass += 'bg-amber-400 text-black border-2 border-white shadow-md';
-                else if (isToday) btnClass += 'bg-black text-emerald-300 border border-emerald-400 hover:bg-white hover:text-black';
-                else btnClass += 'bg-black/60 text-white border border-white/20 hover:bg-amber-400 hover:text-black';
-
-                html += `<button type="button" onclick="selectCalendarDate('${dateStr}')" class="${btnClass}">${d}</button>`;
-            }
-            grid.innerHTML = html;
-        }
-
-        function selectCalendarDate(dateStr) {
-            if (activeCalendarTarget === 'start') {
-                startDateInput.value = dateStr;
-                if (endDateInput.value && endDateInput.value < dateStr) endDateInput.value = dateStr;
-                updateDatePlaceholders();
-                calculateQuota();
-                if (!endDateInput.value) {
-                    openCalendarModal('end');
-                    return;
-                }
-            } else if (activeCalendarTarget === 'end') {
-                endDateInput.value = dateStr;
-                if (startDateInput.value && startDateInput.value > dateStr) startDateInput.value = dateStr;
-                updateDatePlaceholders();
-                calculateQuota();
-            } else if (activeCalendarTarget === 'detailStart') {
-                const dStartInp = document.getElementById('detailStartDateInput');
-                const dEndInp = document.getElementById('detailEndDateInput');
-                dStartInp.value = dateStr;
-                if (dEndInp.value && dEndInp.value < dateStr) dEndInp.value = dateStr;
-                document.getElementById('detailStartDateDisplay').textContent = formatJapaneseDate(dStartInp.value);
-                document.getElementById('detailEndDateDisplay').textContent = formatJapaneseDate(dEndInp.value);
-            } else if (activeCalendarTarget === 'detailEnd') {
-                const dStartInp = document.getElementById('detailStartDateInput');
-                const dEndInp = document.getElementById('detailEndDateInput');
-                dEndInp.value = dateStr;
-                if (dStartInp.value && dStartInp.value > dateStr) dStartInp.value = dateStr;
-                document.getElementById('detailStartDateDisplay').textContent = formatJapaneseDate(dStartInp.value);
-                document.getElementById('detailEndDateDisplay').textContent = formatJapaneseDate(dEndInp.value);
-            }
-            closeCalendarModal();
-        }
-
-        function selectCalendarToday() { selectCalendarDate(formatDateForInput(new Date())); }
-
-        function clearCalendarSelection() {
-            if (activeCalendarTarget === 'start') { startDateInput.value = ''; updateDatePlaceholders(); calculateQuota(); }
-            else if (activeCalendarTarget === 'end') { endDateInput.value = ''; updateDatePlaceholders(); calculateQuota(); }
-            closeCalendarModal();
-        }
-
-        function calculateQuota() {
-            const target = Math.max(0, parseGameNumber(targetAmountInput.value));
-            const current = Math.max(0, parseGameNumber(currentAmountInput.value));
-            const remaining = Math.max(0, target - current);
-
-            const startStr = startDateInput.value;
-            const endStr = endDateInput.value;
-            const isKanji = scriptMode === 'kanji';
-            const uPiece = t('unitPiece');
-            const uDay = t('unitDay');
-
-            let diffDays = 1;
-            if (startStr && endStr) {
-                const start = new Date(startStr + 'T00:00:00');
-                const end = new Date(endStr + 'T00:00:00');
-                diffDays = Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
-                if (diffDays < 1) diffDays = 1;
-            }
-
-            const dailyQuota = remaining === 0 ? 0 : Math.ceil(remaining / diffDays);
-            const progressPct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
-            const progTheme = getProgressColorTheme(progressPct);
-
-            document.getElementById('resRemaining').textContent = formatGameNumber(remaining);
-            document.getElementById('resDays').textContent = diffDays.toLocaleString('ja-JP');
-            document.getElementById('resDailyQuota').textContent = formatGameNumber(dailyQuota);
-            const resPctEl = document.getElementById('resProgressPercent');
-            const resBarEl = document.getElementById('resProgressBar');
-            resPctEl.textContent = `${progressPct.toFixed(1)}%`;
-            resPctEl.className = `font-bold ${progTheme.textClass}`;
-            resBarEl.className = `${progTheme.barClass} h-full transition-all duration-300`;
-            resBarEl.style.width = `${progressPct}%`;
-
-            const perRunEl = document.getElementById('resPerRunText');
-            if (!startStr || !endStr) {
-                perRunEl.textContent = isKanji ? '▶ カレンダーから開始日と終了日を選択してください' : '▶ カレンダーから かいしびと しゅうりょうびを えらんでください';
-            } else if (target === 0) {
-                perRunEl.textContent = isKanji ? '▶ 目標数と所持数を入力すると計算します' : '▶ もくひょうと しょじすうを いれると けいさんします';
-            } else if (remaining === 0) {
-                perRunEl.textContent = isKanji ? '★ 目標達成です！おめでとうございます！' : '★ もくひょう たっせいです！おめでとうございます！';
-            } else {
-                const fStart = formatJapaneseDate(startStr);
-                const fEnd = formatJapaneseDate(endStr);
-                perRunEl.textContent = isKanji
-                    ? `▶ ${fStart} 〜 ${fEnd} の ${diffDays}${uDay}間で、1日あたり ${formatGameNumber(dailyQuota)} ${uPiece}ずつ集めると達成できます！`
-                    : `▶ ${fStart} 〜 ${fEnd} の ${diffDays}${uDay}かんで、1にちあたり ${formatGameNumber(dailyQuota)} ${uPiece}ずつ あつめると たっせいできます！`;
-            }
-
-            return { target, current, remaining, startDate: startStr, endDate: endStr, diffDays, dailyQuota, progressPct: Number(progressPct.toFixed(1)) };
-        }
-
-        /**
-         * 目標詳細ページの項目別編集状態＆編集前の値スナップショット管理
-         * チェック（✓）ボタンを押したときだけ確定保存し、他の場所をクリックした場合は編集前の値へ元に戻す
-         */
-        const detailFieldBackup = {};
-
-        function toggleDetailFieldEdit(field, isEditing, commitSave = false) {
-            const map = {
-                title: { disp: 'detailTitleDisplayRow', edit: 'detailTitleEditRow', input: 'detailTitleInput' },
-                period: { disp: 'detailPeriodDisplayRow', edit: 'detailPeriodEditRow', input: null },
-                target: { disp: 'detailTargetDisplayRow', edit: 'detailTargetEditRow', input: 'detailTargetInput' },
-                base: { disp: 'detailBaseDisplayRow', edit: 'detailBaseEditRow', input: 'detailBaseAmountInput' }
-            };
-            const cfg = map[field];
-            if (!cfg) return;
-
-            const dispEl = document.getElementById(cfg.disp);
-            const editEl = document.getElementById(cfg.edit);
-            if (!dispEl || !editEl) return;
-
-            if (isEditing) {
-                ['title', 'period', 'target', 'base'].forEach(other => {
-                    if (other !== field && detailFieldBackup[other] !== undefined) {
-                        cancelDetailFieldEdit(other);
-                    }
-                });
-
-                if (field === 'title') {
-                    detailFieldBackup.title = document.getElementById('detailTitleInput').value;
-                } else if (field === 'period') {
-                    detailFieldBackup.period = {
-                        start: document.getElementById('detailStartDateInput').value,
-                        end: document.getElementById('detailEndDateInput').value
-                    };
-                } else if (field === 'target') {
-                    detailFieldBackup.target = document.getElementById('detailTargetInput').value;
-                } else if (field === 'base') {
-                    detailFieldBackup.base = document.getElementById('detailBaseAmountInput').value;
-                }
-
-                dispEl.classList.add('hidden');
-                editEl.classList.remove('hidden');
-                if (cfg.input) {
-                    const inp = document.getElementById(cfg.input);
-                    if (inp) {
-                        inp.focus();
-                        inp.select();
-                    }
-                }
-            } else {
-                editEl.classList.add('hidden');
-                dispEl.classList.remove('hidden');
-                delete detailFieldBackup[field];
-                if (commitSave) {
-                    if (field === 'period') {
-                        rebuildDetailDateListPreserveLogs();
-                    } else {
-                        recalculateDetailFromInputs();
-                        saveDetailLogsToLocal(true);
-                    }
-                }
-            }
-        }
-
-        function cancelDetailFieldEdit(field) {
-            const map = {
-                title: { disp: 'detailTitleDisplayRow', edit: 'detailTitleEditRow' },
-                period: { disp: 'detailPeriodDisplayRow', edit: 'detailPeriodEditRow' },
-                target: { disp: 'detailTargetDisplayRow', edit: 'detailTargetEditRow' },
-                base: { disp: 'detailBaseDisplayRow', edit: 'detailBaseEditRow' }
-            };
-            const cfg = map[field];
-            if (!cfg) return;
-
-            const dispEl = document.getElementById(cfg.disp);
-            const editEl = document.getElementById(cfg.edit);
-            if (!dispEl || !editEl) return;
-
-            if (detailFieldBackup[field] !== undefined) {
-                if (field === 'title') {
-                    document.getElementById('detailTitleInput').value = detailFieldBackup.title;
-                } else if (field === 'period') {
-                    document.getElementById('detailStartDateInput').value = detailFieldBackup.period.start;
-                    document.getElementById('detailEndDateInput').value = detailFieldBackup.period.end;
-                    document.getElementById('detailStartDateDisplay').textContent = formatJapaneseDate(detailFieldBackup.period.start);
-                    document.getElementById('detailEndDateDisplay').textContent = formatJapaneseDate(detailFieldBackup.period.end);
-                } else if (field === 'target') {
-                    document.getElementById('detailTargetInput').value = detailFieldBackup.target;
-                } else if (field === 'base') {
-                    document.getElementById('detailBaseAmountInput').value = detailFieldBackup.base;
-                }
-                delete detailFieldBackup[field];
-            }
-
-            editEl.classList.add('hidden');
-            dispEl.classList.remove('hidden');
-            recalculateDetailFromInputs();
-        }
-
-        function handleDetailFieldBlur(field, event) {
-            const nextFocused = event ? event.relatedTarget : null;
-            if (nextFocused && nextFocused.getAttribute('data-confirm-btn') === field) {
-                return;
-            }
-            setTimeout(() => {
-                if (detailFieldBackup[field] !== undefined) {
-                    cancelDetailFieldEdit(field);
-                }
-            }, 120);
-        }
-
-        document.addEventListener('mousedown', (event) => {
-            if (detailFieldBackup.period !== undefined) {
-                const editRow = document.getElementById('detailPeriodEditRow');
-                const calModal = document.getElementById('calendarModal');
-                const clickedInsideEdit = editRow && editRow.contains(event.target);
-                const clickedInsideCal = calModal && !calModal.classList.contains('hidden') && calModal.contains(event.target);
-                if (!clickedInsideEdit && !clickedInsideCal) {
-                    cancelDetailFieldEdit('period');
-                }
-            }
-        });
-
-        function openGoalDetail(index) {
-            const row = goalRows[index];
-            if (!row) return;
-
-            activeDetailRowIndex = index;
-            const homeView = document.getElementById('homeView');
-            const detailView = document.getElementById('detailView');
-
-            const name = row[0] || `もくひょう #${index + 1}`;
-            const target = parseGameNumber(row[1]);
-            const current = parseGameNumber(row[2]);
-            const endDate = normalizeDateStr(row[3]) || formatDateForInput(new Date());
-
-            let startDate = formatDateForInput(new Date());
-            let baseAmount = current;
-            let rawBaseInput = formatGameNumber(baseAmount);
-            let rawTargetInput = formatGameNumber(target);
-            let recordMode = 'daily';
-            let logs = {};
-
-            if (row[6]) {
-                try {
-                    const parsed = JSON.parse(String(row[6]));
-                    if (parsed && typeof parsed === 'object') {
-                        const normStart = normalizeDateStr(parsed.startDate);
-                        if (normStart) startDate = normStart;
-                        if (parsed.baseAmount !== undefined && String(parsed.baseAmount).trim() !== '') baseAmount = parseGameNumber(parsed.baseAmount);
-                        if (parsed.rawBaseInput) rawBaseInput = String(parsed.rawBaseInput);
-                        else rawBaseInput = formatGameNumber(baseAmount);
-                        if (parsed.rawTargetInput) rawTargetInput = String(parsed.rawTargetInput);
-                        else rawTargetInput = formatGameNumber(target);
-                        if (parsed.recordMode === 'total' || parsed.recordMode === 'daily') recordMode = parsed.recordMode;
-                        if (parsed.logs && typeof parsed.logs === 'object') logs = parsed.logs;
-                    }
-                } catch (e) {}
-            }
-
-            if (startDate > endDate) startDate = endDate;
-
-            document.getElementById('detailTitleInput').value = name;
-            document.getElementById('detailTargetInput').value = rawTargetInput;
-            document.getElementById('detailBaseAmountInput').value = rawBaseInput;
-            document.getElementById('detailStartDateInput').value = startDate;
-            document.getElementById('detailEndDateInput').value = endDate;
-            document.getElementById('detailStartDateDisplay').textContent = formatJapaneseDate(startDate);
-            document.getElementById('detailEndDateDisplay').textContent = formatJapaneseDate(endDate);
-
-            document.getElementById('detailTitleText').textContent = name;
-            document.getElementById('detailTargetText').textContent = formatGameNumber(target);
-            document.getElementById('detailBaseText').textContent = formatGameNumber(baseAmount);
-            document.getElementById('detailPeriodText').textContent = `${formatJapaneseDate(startDate)} 〜 ${formatJapaneseDate(endDate)}`;
-            ['title', 'period', 'target', 'base'].forEach(field => toggleDetailFieldEdit(field, false, false));
-
-            setDetailRecordMode(recordMode, true);
-            renderDetailDateRows(startDate, endDate, logs);
-
-            homeView.classList.add('hidden');
-            detailView.classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            recalculateDetailFromInputs();
-        }
-
-        function renderDetailDateRows(startStr, endStr, logs = {}) {
-            const listEl = document.getElementById('detailDateList');
-            if (!listEl) return;
-
-            const dates = buildDateRangeArray(startStr, endStr);
-            const todayStr = formatDateForInput(new Date());
-            const isKanji = scriptMode === 'kanji';
-            const dowNames = isKanji ? ['日', '月', '火', '水', '木', '金', '土'] : ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
-            const recordMode = document.getElementById('detailRecordModeInput') ? document.getElementById('detailRecordModeInput').value : 'daily';
-
-            if (dates.length === 0) {
-                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">${isKanji ? '期間が設定されていません' : 'きかんが せっていされていません'}</div>`;
-                return;
-            }
-
-            listEl.innerHTML = dates.map((dStr, idx) => {
-                const dObj = new Date(dStr + 'T00:00:00');
-                const dow = dowNames[dObj.getDay()];
-                const isToday = dStr === todayStr;
-                const val = logs[dStr] !== undefined && logs[dStr] !== null ? String(logs[dStr]) : '';
-                const fDate = formatJapaneseDate(dStr);
-
-                return `
-                    <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${isToday ? 'bg-amber-400/10' : 'bg-black/40'} hover:bg-white/5 transition-colors">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                <span class="text-xs font-bold px-1.5 py-0.5 rounded-xs ${isToday ? 'bg-amber-400 text-black' : 'bg-white/10 text-slate-300'}">
-                                    Day ${idx + 1}
-                                </span>
-                                <span class="text-sm font-bold text-white">${fDate} (${dow})</span>
-                                ${isToday ? `<span class="text-[10px] font-bold text-amber-300 border border-amber-400 px-1.5 py-0.2 rounded-xs">${isKanji ? '今日' : 'きょう'}</span>` : ''}
-                                <span id="day-calc-gained-${dStr}" class="hidden text-[11px] font-bold text-cyan-300"></span>
-                            </div>
-                            <div id="day-pace-${dStr}" class="text-xs text-slate-300 mt-1 leading-relaxed"></div>
-                        </div>
-
-                        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
-                            <div class="flex items-center space-x-1.5 flex-1 sm:flex-initial min-w-0">
-                                <span id="day-mode-tag-${dStr}" class="text-[11px] font-bold shrink-0 ${recordMode === 'total' ? 'text-cyan-300' : 'text-amber-300'}">
-                                    ${recordMode === 'total' ? (isKanji ? '総所持' : 'そうしょじ') : '+'}
-                                </span>
-                                <input type="text" data-date="${dStr}" value="${escapeHtml(val)}"
-                                    inputmode="text" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false"
-                                    placeholder="${recordMode === 'total' ? t('totalInputPlaceholder') : t('inputPlaceholder')}"
-                                    onfocus="activateHalfWidthInput(this)"
-                                    oninput="enforceGameNumericInput(this, event); onDetailInputChanged();"
-                                    oncompositionend="enforceGameNumericInput(this); onDetailInputChanged();"
-                                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmDayInput('${dStr}'); }"
-                                    class="ime-halfwidth detail-day-input flex-1 sm:flex-initial w-full sm:w-32 min-w-0 px-2.5 sm:px-3 py-2 rounded-md border-2 border-white/50 bg-black text-slate-400 text-right text-base sm:text-sm font-bold placeholder:font-normal placeholder:text-xs placeholder:text-slate-500 focus:outline-none focus:border-amber-400 transition-colors">
-                            </div>
-                            <div class="flex items-center space-x-1.5 shrink-0">
-                                <button type="button" id="confirm-btn-${dStr}" onclick="confirmDayInput('${dStr}')"
-                                    class="px-3 py-2 rounded-md bg-emerald-400 hover:bg-emerald-300 text-black border border-white text-xs font-bold transition-colors flex items-center justify-center tap-bounce"
-                                    title="${isKanji ? 'この日の記録を確定して保存' : 'このひの きろくを かくていして ほぞん'}">
-                                    <i class="fa-solid fa-check"></i>
-                                </button>
-                                <button type="button" id="clear-btn-${dStr}" onclick="clearDayInput('${dStr}')"
-                                    class="opacity-0 pointer-events-none px-2.5 py-2 rounded-md bg-black hover:bg-rose-700 text-white border border-white text-[11px] sm:text-xs font-bold transition-all flex items-center tap-bounce whitespace-nowrap">
-                                    <span>${t('resetDayBtn')}</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function rebuildDetailDateListPreserveLogs() {
-            const startStr = document.getElementById('detailStartDateInput').value;
-            const endStr = document.getElementById('detailEndDateInput').value;
-            document.getElementById('detailStartDateDisplay').textContent = formatJapaneseDate(startStr);
-            document.getElementById('detailEndDateDisplay').textContent = formatJapaneseDate(endStr);
-
-            const currentLogs = {};
-            document.querySelectorAll('.detail-day-input').forEach(inp => {
-                const d = inp.getAttribute('data-date');
-                if (inp.value.trim() !== '') currentLogs[d] = inp.value.trim();
-            });
-
-            renderDetailDateRows(startStr, endStr, currentLogs);
-            onDetailInputChanged();
-            saveDetailLogsToLocal(true);
-        }
-
-        let hasUnsavedDetailChanges = false;
-        function onDetailInputChanged() {
-            recalculateDetailFromInputs();
-            hasUnsavedDetailChanges = true;
-            const isKanji = scriptMode === 'kanji';
-            const statusEl = document.getElementById('detailAutoSaveStatus');
-            if (statusEl) {
-                statusEl.className = 'px-3 py-1.5 rounded-md bg-black text-amber-300 border-2 border-amber-400 text-xs font-bold flex items-center space-x-1.5';
-                statusEl.innerHTML = isKanji ? '<span>● 未保存（✓で確定）</span>' : '<span>● みほぞん（✓でかくてい）</span>';
-            }
-        }
-
-        function confirmDayInput(dateStr) {
-            const input = document.querySelector(`.detail-day-input[data-date="${dateStr}"]`);
-            if (input) { enforceGameNumericInput(input); input.blur(); }
-            saveDetailLogsToLocal(false);
-        }
-
-        function clearDayInput(dateStr) {
-            const input = document.querySelector(`.detail-day-input[data-date="${dateStr}"]`);
-            if (input) { input.value = ''; onDetailInputChanged(); saveDetailLogsToLocal(true); }
-        }
-
-        function recalculateDetailFromInputs() {
-            if (activeDetailRowIndex === null) return null;
-            const row = goalRows[activeDetailRowIndex];
-            if (!row) return null;
-
-            const name = document.getElementById('detailTitleInput').value.trim() || row[0] || `もくひょう #${activeDetailRowIndex + 1}`;
-            const target = Math.max(0, parseGameNumber(document.getElementById('detailTargetInput').value));
-            const startDateStr = document.getElementById('detailStartDateInput').value || formatDateForInput(new Date());
-            const endDateStr = document.getElementById('detailEndDateInput').value || normalizeDateStr(row[3]) || formatDateForInput(new Date());
-            const baseAmount = parseGameNumber(document.getElementById('detailBaseAmountInput').value);
-            const recordMode = document.getElementById('detailRecordModeInput') ? document.getElementById('detailRecordModeInput').value : 'daily';
-
-            const logs = {};
-            const numericLogs = {};
-            let loggedTotal = 0;
-            let loggedDaysCount = 0;
-            let prevRecordedTotal = baseAmount;
-            const isKanji = scriptMode === 'kanji';
-            const uPiece = t('unitPiece');
-
-            const dayInputs = document.querySelectorAll('.detail-day-input');
-            dayInputs.forEach(input => {
-                const d = input.getAttribute('data-date');
-                const clearBtn = document.getElementById(`clear-btn-${d}`);
-                const modeTagEl = document.getElementById(`day-mode-tag-${d}`);
-                const calcGainedEl = document.getElementById(`day-calc-gained-${d}`);
-                const rawStr = input.value.trim();
-
-                if (modeTagEl) {
-                    modeTagEl.textContent = recordMode === 'total' ? (isKanji ? '総所持' : 'そうしょじ') : '+';
-                    modeTagEl.className = `text-[11px] font-bold ${recordMode === 'total' ? 'text-cyan-300' : 'text-amber-300'}`;
-                }
-                input.placeholder = recordMode === 'total' ? t('totalInputPlaceholder') : t('inputPlaceholder');
-
-                if (rawStr !== '') {
-                    const inputVal = parseGameNumber(rawStr);
-                    logs[d] = rawStr;
-                    loggedDaysCount++;
-
-                    let dayGained = 0;
-                    if (recordMode === 'total') {
-                        dayGained = Math.max(0, inputVal - prevRecordedTotal);
-                        if (calcGainedEl) {
-                            calcGainedEl.classList.remove('hidden');
-                            calcGainedEl.textContent = isKanji ? `前日比 +${formatGameNumber(dayGained)} ${uPiece}` : `ぜんじつひ +${formatGameNumber(dayGained)} ${uPiece}`;
-                        }
-                        prevRecordedTotal = inputVal;
-                    } else {
-                        dayGained = inputVal;
-                        if (calcGainedEl) calcGainedEl.classList.add('hidden');
-                    }
-
-                    numericLogs[d] = dayGained;
-                    loggedTotal += dayGained;
-
-                    const activeBorder = recordMode === 'total' ? 'border-cyan-400 text-cyan-200' : 'border-amber-400 text-amber-300';
-                    input.className = `detail-day-input flex-1 sm:flex-initial w-full sm:w-32 min-w-0 px-2.5 sm:px-3 py-2 rounded-md border-2 ${activeBorder} bg-black text-right text-base sm:text-sm font-bold placeholder:font-normal placeholder:text-xs placeholder:text-slate-500 focus:outline-none focus:border-amber-400 transition-colors`;
-                    if (clearBtn) clearBtn.className = 'opacity-100 pointer-events-auto px-2 py-2 rounded-md bg-black hover:bg-rose-700 text-white border border-white text-[11px] sm:text-xs font-bold transition-all flex items-center tap-bounce whitespace-nowrap';
-                } else {
-                    if (calcGainedEl) calcGainedEl.classList.add('hidden');
-                    input.className = 'detail-day-input flex-1 sm:flex-initial w-full sm:w-32 min-w-0 px-2.5 sm:px-3 py-2 rounded-md border-2 border-white/50 bg-black text-slate-400 text-right text-base sm:text-sm font-bold placeholder:font-normal placeholder:text-xs placeholder:text-slate-500 focus:outline-none focus:border-amber-400 transition-colors';
-                    if (clearBtn) clearBtn.className = 'opacity-0 pointer-events-none px-2 py-2 rounded-md bg-black hover:bg-rose-700 text-white border border-white text-[11px] sm:text-xs font-bold transition-all flex items-center tap-bounce whitespace-nowrap';
-                }
-            });
-
-            const totalCurrent = baseAmount + loggedTotal;
-            const remaining = Math.max(0, target - totalCurrent);
-            const pct = target > 0 ? Math.min(100, (totalCurrent / target) * 100) : 0;
-            const uPerDay = t('unitPiecePerDay');
-
-            const hasLoggedAnyDay = loggedDaysCount > 0;
-            const totalDaysCount = Math.max(1, dayInputs.length);
-            const initialRemainingGoal = Math.max(0, target - baseAmount);
-            const plannedDailyAvg = initialRemainingGoal / totalDaysCount;
-            const expectedForLoggedDays = plannedDailyAvg * loggedDaysCount;
-            const loggedPacePct = !hasLoggedAnyDay ? 0 : (totalCurrent >= target || expectedForLoggedDays <= 0) ? 100 : (loggedTotal / expectedForLoggedDays) * 100;
-
-            const rankBadge = document.getElementById('detailRankBadge');
-            if (rankBadge) {
-                const rankInfo = getRankBadgeInfo(loggedPacePct, hasLoggedAnyDay);
-                rankBadge.textContent = rankInfo.label;
-                rankBadge.className = `inline-block px-2 py-0.5 text-xs font-bold border ${rankInfo.badgeClass}`;
-            }
-
-            document.getElementById('detailTitleText').textContent = name;
-            document.getElementById('detailTargetText').textContent = formatGameNumber(target);
-            document.getElementById('detailBaseText').textContent = formatGameNumber(baseAmount);
-            document.getElementById('detailPeriodText').textContent = `${formatJapaneseDate(startDateStr)} 〜 ${formatJapaneseDate(endDateStr)}`;
-
-            document.getElementById('detailCurrentTotal').textContent = formatGameNumber(totalCurrent);
-            document.getElementById('detailRemainingTotal').textContent = formatGameNumber(remaining);
-            const detailProgTheme = getProgressColorTheme(pct);
-            const detailPctEl = document.getElementById('detailProgressPercent');
-            const detailBarEl = document.getElementById('detailProgressBar');
-            detailPctEl.textContent = `${pct.toFixed(1)}%`;
-            detailPctEl.className = `font-bold ${detailProgTheme.textClass}`;
-            detailBarEl.className = `${detailProgTheme.barClass} h-full transition-all duration-300`;
-            detailBarEl.style.width = `${pct}%`;
-
-            const totalDays = dayInputs.length;
-            let runningCollected = baseAmount;
-            let latestRemainingDays = totalDays;
-            let latestRemainingGoal = remaining;
-            // 「総所持数から逆算」モード用：直前の日（Day 1なら最初の所持数）が確定しているか追跡
-            let hasPrevDayBaseline = true;
-
-            dayInputs.forEach((input, idx) => {
-                const d = input.getAttribute('data-date');
-                const paceEl = document.getElementById(`day-pace-${d}`);
-                const daysLeftIncludingToday = Math.max(1, totalDays - idx);
-                const daysLeftAfterToday = totalDays - idx - 1;
-                const neededBeforeToday = Math.max(0, target - runningCollected);
-                const quotaForThisDay = neededBeforeToday === 0 ? 0 : Math.ceil(neededBeforeToday / daysLeftIncludingToday);
-
-                if (numericLogs[d] !== undefined) {
-                    const gained = numericLogs[d];
-                    runningCollected += gained;
-                    hasPrevDayBaseline = true;
-                    const neededAfterToday = Math.max(0, target - runningCollected);
-                    const nextDailyAvg = daysLeftAfterToday > 0 ? (neededAfterToday === 0 ? 0 : Math.ceil(neededAfterToday / daysLeftAfterToday)) : neededAfterToday;
-
-                    latestRemainingDays = daysLeftAfterToday;
-                    latestRemainingGoal = neededAfterToday;
-
-                    if (paceEl) {
-                        const diffFromQuota = gained - quotaForThisDay;
-                        if (neededAfterToday === 0) {
-                            paceEl.innerHTML = isKanji ? `<span class="text-emerald-300 font-bold">★ 目標達成！</span>` : `<span class="text-emerald-300 font-bold">★ もくひょう たっせい！</span>`;
-                        } else if (daysLeftAfterToday === 0) {
-                            paceEl.innerHTML = isKanji ? `<span class="text-amber-300 font-bold">最終日 / あと ${formatGameNumber(neededAfterToday)} ${uPiece}</span>` : `<span class="text-amber-300 font-bold">さいしゅうび / あと ${formatGameNumber(neededAfterToday)} ${uPiece}</span>`;
-                        } else if (quotaForThisDay > 0 && gained >= quotaForThisDay * 1.5) {
-                            paceEl.innerHTML = isKanji
-                                ? `<span class="text-emerald-300 font-bold">大幅超過 (+${formatGameNumber(diffFromQuota)})</span> → 翌日から平均 <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`
-                                : `<span class="text-emerald-300 font-bold">おおはば ちょうか (+${formatGameNumber(diffFromQuota)})</span> → つぎのひから へいきん <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`;
-                        } else if (diffFromQuota > 0) {
-                            paceEl.innerHTML = isKanji
-                                ? `<span class="text-cyan-300 font-bold">順調！ (+${formatGameNumber(diffFromQuota)})</span> → 翌日から平均 <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`
-                                : `<span class="text-cyan-300 font-bold">じゅんちょう！ (+${formatGameNumber(diffFromQuota)})</span> → つぎのひから へいきん <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`;
-                        } else if (diffFromQuota < 0) {
-                            paceEl.innerHTML = isKanji
-                                ? `<span class="text-rose-300 font-bold">不足 (${formatGameNumber(diffFromQuota)})</span> → 翌日から平均 <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`
-                                : `<span class="text-rose-300 font-bold">ふそく (${formatGameNumber(diffFromQuota)})</span> → つぎのひから へいきん <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`;
-                        } else {
-                            paceEl.innerHTML = isKanji
-                                ? `<span class="text-cyan-300 font-bold">順調！</span> → 翌日から平均 <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`
-                                : `<span class="text-cyan-300 font-bold">じゅんちょう！</span> → つぎのひから へいきん <strong class="text-amber-300">${formatGameNumber(nextDailyAvg)}</strong> ${uPerDay}`;
-                        }
-                    }
-                } else if (paceEl) {
-                    if (neededBeforeToday === 0) {
-                        paceEl.innerHTML = isKanji ? `<span class="text-emerald-300 font-bold">★ 達成済み</span>` : `<span class="text-emerald-300 font-bold">★ たっせいずみ</span>`;
-                    } else if (recordMode === 'total') {
-                        if (hasPrevDayBaseline) {
-                            const targetTotalForThisDay = runningCollected + quotaForThisDay;
-                            paceEl.innerHTML = isKanji
-                                ? `この日の目安総所持数: <strong class="text-cyan-300">${formatGameNumber(targetTotalForThisDay)}</strong> ${uPiece} <span class="text-slate-400">(+${formatGameNumber(quotaForThisDay)})</span>`
-                                : `このひの めやすそうしょじすう: <strong class="text-cyan-300">${formatGameNumber(targetTotalForThisDay)}</strong> ${uPiece} <span class="text-slate-400">(+${formatGameNumber(quotaForThisDay)})</span>`;
-                        } else {
-                            paceEl.innerHTML = isKanji
-                                ? `<span class="text-slate-400">※ 前日の総所持数が未入力のため目安は非表示</span>`
-                                : `<span class="text-slate-400">※ まえのひの そうしょじすうが みにゅうりょくのため ひひょうじ</span>`;
-                        }
-                    } else {
-                        paceEl.innerHTML = isKanji
-                            ? `この日の目安: <strong class="text-amber-200">${formatGameNumber(quotaForThisDay)}</strong> ${uPerDay}`
-                            : `このひの めやす: <strong class="text-amber-200">${formatGameNumber(quotaForThisDay)}</strong> ${uPerDay}`;
-                    }
-                    // この日が未入力なので、翌日以降は前日の基準値が未確定になる
-                    hasPrevDayBaseline = false;
-                }
-            });
-
-            const effectiveDays = Math.max(1, latestRemainingDays);
-            const dailyQuota = latestRemainingGoal === 0 ? 0 : Math.ceil(latestRemainingGoal / effectiveDays);
-            document.getElementById('detailDailyQuota').textContent = formatGameNumber(dailyQuota);
-
-            const initialDailyQuota = totalDays > 0 ? Math.ceil(Math.max(0, target - baseAmount) / totalDays) : 0;
-            const deltaBadgeEl = document.getElementById('detailQuotaDeltaBadge');
-            if (deltaBadgeEl) {
-                const delta = dailyQuota - initialDailyQuota;
-                if (loggedTotal === 0 || delta === 0) deltaBadgeEl.textContent = '';
-                else if (delta < 0) {
-                    deltaBadgeEl.className = 'block text-xs text-emerald-300 font-bold mt-1';
-                    deltaBadgeEl.textContent = isKanji ? `▼ 当初より ${formatGameNumber(Math.abs(delta))} 軽減中` : `▼ とうしょより ${formatGameNumber(Math.abs(delta))} けいげんちゅう`;
-                } else {
-                    deltaBadgeEl.className = 'block text-xs text-rose-300 font-bold mt-1';
-                    deltaBadgeEl.textContent = isKanji ? `▲ 当初より ${formatGameNumber(delta)} 増加中` : `▲ とうしょより ${formatGameNumber(delta)} ぞうかちゅう`;
-                }
-            }
-
-            const todayStr = formatDateForInput(new Date());
-            const endObj = new Date(endDateStr + 'T00:00:00');
-            const todayObj = new Date(todayStr + 'T00:00:00');
-            let diffDays = Math.floor((endObj - todayObj) / (1000 * 60 * 60 * 24)) + 1;
-            if (diffDays < 1) diffDays = 1;
-
-            return {
-                name, totalCurrent, target, remaining, diffDays, dailyQuota,
-                startDate: startDateStr, endDate: endDateStr, baseAmount, recordMode,
-                rawBaseInput: document.getElementById('detailBaseAmountInput').value.trim(),
-                rawTargetInput: document.getElementById('detailTargetInput').value.trim(),
-                logs
-            };
-        }
-
-        function closeGoalDetail() {
-            ['title', 'period', 'target', 'base'].forEach(f => {
-                if (detailFieldBackup[f] !== undefined) cancelDetailFieldEdit(f);
-            });
-            if (hasUnsavedDetailChanges) saveDetailLogsToLocal(true);
-            activeDetailRowIndex = null;
-            hasUnsavedDetailChanges = false;
-            document.getElementById('detailView').classList.add('hidden');
-            document.getElementById('homeView').classList.remove('hidden');
-            renderItemsList();
-        }
-
-        function editCurrentDetailGoal() {
-            if (activeDetailRowIndex === null) return;
-            const idx = activeDetailRowIndex;
-            closeGoalDetail();
-            startEditRow(idx);
-        }
-
-        function renderItemsList() {
-            const container = document.getElementById('itemsListContainer');
-            const rowCountEl = document.getElementById('rowCount');
-            const bulkActionBar = document.getElementById('bulkActionBar');
-            const quickJumpBar = document.getElementById('quickJumpBar');
-            const quickJumpButtons = document.getElementById('quickJumpButtons');
-
-            rowCountEl.textContent = goalRows.length;
-            selectedRowIndices = new Set(Array.from(selectedRowIndices).filter(idx => idx >= 0 && idx < goalRows.length));
-
-            if (goalRows.length === 0) {
-                bulkActionBar.classList.add('hidden');
-                quickJumpBar.classList.add('hidden');
-                container.innerHTML = `
-                    <div class="text-center py-12 px-4 border-2 border-dashed border-white/40 rounded-md">
-                        <p class="text-sm font-bold text-amber-300 mb-1">▶ ${t('emptyListLine1')}</p>
-                        <p class="text-xs text-slate-300">${t('emptyListLine2')}</p>
-                    </div>
-                `;
-                return;
-            }
-
-            bulkActionBar.classList.remove('hidden');
-            quickJumpBar.classList.remove('hidden');
-
-            quickJumpButtons.innerHTML = goalRows.map((row, idx) => {
-                const title = row[0] || `#${idx + 1}`;
-                return `
-                    <button type="button" onclick="openGoalDetail(${idx})"
-                        class="px-2.5 py-1 rounded-xs bg-black hover:bg-amber-400 text-white hover:text-black border border-white text-xs font-bold whitespace-nowrap transition-colors tap-bounce">
-                        ▶ ${escapeHtml(title)}
-                    </button>
-                `;
-            }).join('');
-
-            container.innerHTML = goalRows.map((row, index) => {
-                const name = row[0] || `#${index + 1}`;
-                const target = parseGameNumber(row[1]);
-                const current = parseGameNumber(row[2]);
-                const endDate = normalizeDateStr(row[3]) || formatDateForInput(new Date());
-                const isSelected = selectedRowIndices.has(index);
-
-                let hasLoggedAnyDay = false;
-                let loggedCount = 0;
-                let loggedSum = 0;
-                let itemStartDate = endDate;
-                let itemBaseAmount = current;
-                if (row[6]) {
-                    try {
-                        const parsed = JSON.parse(String(row[6]));
-                        if (parsed && typeof parsed === 'object') {
-                            if (parsed.startDate) itemStartDate = normalizeDateStr(parsed.startDate) || endDate;
-                            if (parsed.baseAmount !== undefined && String(parsed.baseAmount).trim() !== '') itemBaseAmount = parseGameNumber(parsed.baseAmount);
-                            if (parsed.logs && typeof parsed.logs === 'object') {
-                                const validEntries = Object.entries(parsed.logs)
-                                    .filter(([, v]) => v !== '' && v !== null && v !== undefined)
-                                    .sort(([d1], [d2]) => d1.localeCompare(d2));
-                                hasLoggedAnyDay = validEntries.length > 0;
-                                loggedCount = validEntries.length;
-                                if (parsed.recordMode === 'total') {
-                                    let prevTot = itemBaseAmount;
-                                    loggedSum = validEntries.reduce((sum, [, v]) => {
-                                        const curTot = parseGameNumber(v);
-                                        const gained = Math.max(0, curTot - prevTot);
-                                        prevTot = curTot;
-                                        return sum + gained;
-                                    }, 0);
-                                } else {
-                                    loggedSum = validEntries.reduce((sum, [, v]) => sum + parseGameNumber(v), 0);
-                                }
-                            }
-                        }
-                    } catch (e) {}
-                }
-
-                const todayStr = formatDateForInput(new Date());
-                const endObj = new Date(endDate + 'T00:00:00');
-                const todayObj = new Date(todayStr + 'T00:00:00');
-                let diffDays = Math.floor((endObj - todayObj) / (1000 * 60 * 60 * 24)) + 1;
-                if (diffDays < 1) diffDays = 1;
-
-                const remaining = Math.max(0, target - current);
-                const dailyQuota = remaining === 0 ? 0 : Math.ceil(remaining / diffDays);
-                const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
-                const cardProgTheme = getProgressColorTheme(pct);
-                const isCompleted = remaining === 0 && target > 0;
-
-                const totalPeriodDays = Math.max(1, buildDateRangeArray(itemStartDate, endDate).length);
-                const initialRem = Math.max(0, target - itemBaseAmount);
-                const expectedLogged = (initialRem / totalPeriodDays) * loggedCount;
-                const loggedPacePct = !hasLoggedAnyDay ? 0 : (current >= target || expectedLogged <= 0) ? 100 : (loggedSum / expectedLogged) * 100;
-                const rankInfo = getRankBadgeInfo(loggedPacePct, hasLoggedAnyDay);
-
-                return `
-                    <div id="goal-card-${index}" class="rounded-md border-2 ${isSelected ? 'border-amber-400 bg-amber-400/10' : isCompleted ? 'border-emerald-400 bg-emerald-950/20' : 'border-white bg-black'} p-4 transition-all hover:border-amber-300">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-start space-x-3 min-w-0 flex-1">
-                                <input type="checkbox" ${isSelected ? 'checked' : ''}
-                                    onchange="toggleRowSelection(${index}, this.checked)"
-                                    class="mt-1 w-4 h-4 accent-amber-400 cursor-pointer shrink-0">
-                                <div onclick="openGoalDetail(${index})" class="min-w-0 flex-1 cursor-pointer group">
-                                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                        <span class="px-1.5 py-0.5 text-[10px] font-bold border ${rankInfo.badgeClass}">${rankInfo.label}</span>
-                                        <span class="text-[10px] text-slate-400">${t('rankCriteriaHint')}</span>
-                                        ${isCompleted ? `<span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-400 text-black">CLEAR!</span>` : ''}
-                                        <h3 class="text-base font-bold text-white group-hover:text-amber-300 truncate transition-colors">
-                                            ▶ ${escapeHtml(name)}
-                                        </h3>
-                                    </div>
-                                    <p class="text-xs text-slate-300">
-                                        ${t('cardPeriodPrefix')} <strong class="text-white">${escapeHtml(formatJapaneseDate(endDate))}</strong> まで（${t('cardRemainingPrefix')} <strong class="text-amber-300">${diffDays}</strong> ${t('unitDay')}）
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center space-x-1.5 shrink-0">
-                                <button type="button" onclick="startEditRow(${index})"
-                                    class="px-2.5 py-1.5 rounded-xs bg-black hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400 text-xs font-bold transition-colors tap-bounce">
-                                    <i class="fa-solid fa-pen"></i>
-                                </button>
-                                <button type="button" onclick="openDeleteModal(${index})"
-                                    class="px-2.5 py-1.5 rounded-xs bg-black hover:bg-rose-700 text-rose-300 hover:text-white border border-rose-400 text-xs font-bold transition-colors tap-bounce">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div onclick="openGoalDetail(${index})" class="mt-3 pt-3 border-t border-white/20 cursor-pointer space-y-2">
-                            <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                                <div>
-                                    <span class="text-slate-300">${t('cardDailyQuotaLabel')}</span>
-                                    <strong class="text-xl sm:text-2xl font-extrabold text-amber-300 ml-1">${formatGameNumber(dailyQuota)}</strong>
-                                    <span class="text-white font-bold text-xs sm:text-sm"> ${t('unitPiecePerDay')}</span>
-                                </div>
-                                <div class="text-right">
-                                    <span class="text-white font-bold">${formatGameNumber(current)}</span>
-                                    <span class="text-slate-400"> / ${formatGameNumber(target)} ${t('unitPiece')}</span>
-                                    <span class="ml-1.5 font-bold ${cardProgTheme.textClass}">(${pct.toFixed(1)}%)</span>
-                                </div>
-                            </div>
-
-                            <div class="w-full bg-black border border-white h-3 p-0.5">
-                                <div class="${cardProgTheme.barClass} h-full transition-all duration-300" style="width: ${pct}%"></div>
-                            </div>
-
-                            <div class="flex justify-end">
-                                <span class="text-xs font-bold text-amber-300 hover:underline">${t('cardOpenDetailBtn')}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            updateBulkActionUI();
-        }
-
-        function updateBulkActionUI() {
-            const selectAllCb = document.getElementById('selectAllCheckbox');
-            const deleteSelectedBtn = document.getElementById('bulkDeleteSelectedBtn');
-            const selectedCountLabel = document.getElementById('selectedCountLabel');
-
-            if (selectedCountLabel) selectedCountLabel.textContent = selectedRowIndices.size;
-            if (deleteSelectedBtn) deleteSelectedBtn.disabled = selectedRowIndices.size === 0;
-            if (selectAllCb) selectAllCb.checked = goalRows.length > 0 && selectedRowIndices.size === goalRows.length;
-        }
-
-        function toggleSelectAll(checked) {
-            if (checked) goalRows.forEach((_, idx) => selectedRowIndices.add(idx));
-            else selectedRowIndices.clear();
-            renderItemsList();
-        }
-
-        function toggleRowSelection(index, checked) {
-            if (checked) selectedRowIndices.add(index);
-            else selectedRowIndices.delete(index);
-            updateBulkActionUI();
-        }
-
-        /**
-         * 目標の新規作成・更新を localStorage へ保存
-         */
-        function handleSaveQuota(event) {
-            event.preventDefault();
-            const isKanji = scriptMode === 'kanji';
-
-            if (!startDateInput.value || !endDateInput.value) {
-                showToast(isKanji ? 'カレンダーから開始日と終了日を選択してください' : 'カレンダーから かいしびと しゅうりょうびを えらんでください', 'error');
-                return;
-            }
-
-            const stats = calculateQuota();
-            if (stats.target <= 0) {
-                showToast(isKanji ? '目標数は1以上の数字を入力してください' : 'もくひょうすうは 1いじょうの すうじを いれてください', 'error');
-                return;
-            }
-
-            const editIdxStr = editRowIndexInput.value;
-            const isEdit = editIdxStr !== '';
-            const itemName = itemNameInput.value.trim() || `#${isEdit ? Number(editIdxStr) + 1 : goalRows.length + 1}`;
-            const rawTargetStr = targetAmountInput.value.trim();
-            const rawCurrentStr = currentAmountInput.value.trim();
-            const selectedRecordMode = document.getElementById('recordModeInput') ? document.getElementById('recordModeInput').value : 'daily';
-
-            let existingLogs = {};
-            if (isEdit && goalRows[Number(editIdxStr)] && goalRows[Number(editIdxStr)][6]) {
-                try {
-                    const prevParsed = JSON.parse(String(goalRows[Number(editIdxStr)][6]));
-                    if (prevParsed && typeof prevParsed.logs === 'object') {
-                        existingLogs = prevParsed.logs;
-                    }
-                } catch (e) {}
-            }
-
-            const metaObj = {
-                startDate: stats.startDate,
-                baseAmount: stats.current,
-                rawTargetInput: rawTargetStr,
-                rawBaseInput: rawCurrentStr,
-                recordMode: selectedRecordMode,
-                logs: existingLogs
-            };
-
-            const rowValues = [itemName, stats.target, stats.current, stats.endDate, stats.dailyQuota, `${stats.progressPct}%`, JSON.stringify(metaObj)];
-
-            if (isEdit) {
-                goalRows[Number(editIdxStr)] = rowValues;
-            } else {
-                goalRows.push(rowValues);
-            }
-
-            if (saveGoalsToLocalStorage()) {
-                renderItemsList();
-                showToast(
-                    isEdit
-                        ? (isKanji ? '記録を更新しました！' : 'きろくを こうしんしました！')
-                        : (isKanji ? '記録を保存しました！' : 'きろくを ほぞんしました！'),
-                    'success'
-                );
-                resetFormMode();
-            }
-        }
-
-        /**
-         * 詳細画面の日別ログを localStorage へ保存
-         */
-        function saveDetailLogsToLocal(isAuto = false) {
-            if (activeDetailRowIndex === null) return;
-            const stats = recalculateDetailFromInputs();
-            if (!stats) return;
-
-            const isKanji = scriptMode === 'kanji';
-            const statusEl = document.getElementById('detailAutoSaveStatus');
-
-            const pct = stats.target > 0 ? Math.min(100, (stats.totalCurrent / stats.target) * 100) : 0;
-            const metaJson = JSON.stringify({
-                startDate: stats.startDate,
-                baseAmount: stats.baseAmount,
-                rawTargetInput: stats.rawTargetInput,
-                rawBaseInput: stats.rawBaseInput,
-                recordMode: stats.recordMode,
-                logs: stats.logs
-            });
-
-            const rowValues = [stats.name, stats.target, stats.totalCurrent, stats.endDate, stats.dailyQuota, `${pct.toFixed(1)}%`, metaJson];
-            goalRows[activeDetailRowIndex] = rowValues;
-
-            if (saveGoalsToLocalStorage()) {
-                hasUnsavedDetailChanges = false;
-                if (statusEl) {
-                    statusEl.className = 'px-3 py-1.5 rounded-md bg-black text-emerald-300 border-2 border-emerald-400 text-xs font-bold flex items-center space-x-1.5';
-                    statusEl.innerHTML = isKanji ? '<span>● 保存済み</span>' : '<span>● ほぞんずみ</span>';
-                }
-                if (!isAuto) {
-                    showToast(isKanji ? '記録を確定して保存しました！' : 'きろくを かくていして ほぞんしました！', 'success');
-                }
-            } else if (statusEl) {
-                statusEl.className = 'px-3 py-1.5 rounded-md bg-black text-rose-400 border-2 border-rose-500 text-xs font-bold flex items-center space-x-1.5';
-                statusEl.innerHTML = isKanji ? '<span>● 保存失敗</span>' : '<span>● ほぞんしっぱい</span>';
-            }
-        }
-
-        function startEditRow(index) {
-            const row = goalRows[index];
-            if (!row) return;
-
-            editRowIndexInput.value = String(index);
-            itemNameInput.value = row[0] || '';
-            let savedTargetStr = row[1] !== undefined ? String(row[1]) : '';
-            const savedCurrentStr = row[2] !== undefined ? String(row[2]) : '';
-            endDateInput.value = normalizeDateStr(row[3]) || formatDateForInput(new Date());
-
-            let savedStart = formatDateForInput(new Date());
-            let savedMode = 'daily';
-            if (row[6]) {
-                try {
-                    const parsed = JSON.parse(String(row[6]));
-                    const normalizedStart = parsed ? normalizeDateStr(parsed.startDate) : null;
-                    if (normalizedStart) savedStart = normalizedStart;
-                    if (parsed && parsed.rawTargetInput) savedTargetStr = String(parsed.rawTargetInput);
-                    if (parsed && (parsed.recordMode === 'total' || parsed.recordMode === 'daily')) savedMode = parsed.recordMode;
-                } catch (e) {}
-            }
-            targetAmountInput.value = savedTargetStr;
-            currentAmountInput.value = savedCurrentStr;
-            startDateInput.value = savedStart;
-            selectFormRecordMode(savedMode);
-            updateDatePlaceholders();
-
-            document.getElementById('editBadge').classList.remove('hidden');
-            document.getElementById('cancelEditBtn').classList.remove('hidden');
-            document.getElementById('submitBtnText').textContent = t('updateBtn');
-
-            calculateQuota();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function resetFormMode() {
-            editRowIndexInput.value = '';
-            document.getElementById('editBadge').classList.add('hidden');
-            document.getElementById('cancelEditBtn').classList.add('hidden');
-            document.getElementById('submitBtnText').textContent = t('saveBtn');
-
-            itemNameInput.value = '';
-            targetAmountInput.value = '';
-            currentAmountInput.value = '';
-            selectFormRecordMode('daily');
-            initDefaultDates();
-            calculateQuota();
-        }
-
-        function openDeleteModal(index) {
-            const row = goalRows[index];
-            if (!row) return;
-            pendingDeleteIndex = index;
-            const btn = document.getElementById('confirmDeleteBtn');
-            btn.onclick = executeDeleteRow;
-            document.getElementById('deleteTargetName').textContent = row[0] || `#${index + 1}`;
-            document.getElementById('deleteModal').classList.remove('hidden');
-        }
-
-        function closeDeleteModal() {
-            pendingDeleteIndex = null;
-            document.getElementById('deleteModal').classList.add('hidden');
-        }
-
-        function executeDeleteRow() {
-            if (pendingDeleteIndex === null) return;
-            const indexToDelete = pendingDeleteIndex;
-            const isKanji = scriptMode === 'kanji';
-
-            closeDeleteModal();
-            goalRows.splice(indexToDelete, 1);
-            saveGoalsToLocalStorage();
-            renderItemsList();
-            showToast(isKanji ? '記録を削除しました' : 'きろくを けしました', 'success');
-        }
-
-        let pendingBulkMode = null;
-        function confirmBulkDelete(mode) {
-            const isKanji = scriptMode === 'kanji';
-            const targets = mode === 'all' ? goalRows.map((_, i) => i) : Array.from(selectedRowIndices);
-            if (targets.length === 0) return;
-            pendingBulkMode = mode;
-            pendingDeleteIndex = null;
-
-            document.getElementById('deleteTargetName').textContent = mode === 'all'
-                ? (isKanji ? `全 ${targets.length} 件の記録` : `ぜんぶで ${targets.length} けんの きろく`)
-                : (isKanji ? `選択した ${targets.length} 件の記録` : `えらんだ ${targets.length} けんの きろく`);
-
-            const btn = document.getElementById('confirmDeleteBtn');
-            btn.onclick = executeBulkDelete;
-            document.getElementById('deleteModal').classList.remove('hidden');
-        }
-
-        function executeBulkDelete() {
-            const mode = pendingBulkMode;
-            pendingBulkMode = null;
-            const btn = document.getElementById('confirmDeleteBtn');
-            btn.onclick = executeDeleteRow;
-
-            if (!mode) return;
-            const isKanji = scriptMode === 'kanji';
-            const indicesDesc = (mode === 'all' ? goalRows.map((_, i) => i) : Array.from(selectedRowIndices)).sort((a, b) => b - a);
-            closeDeleteModal();
-            if (indicesDesc.length === 0) return;
-
-            for (const idx of indicesDesc) {
-                goalRows.splice(idx, 1);
-            }
-            selectedRowIndices.clear();
-            saveGoalsToLocalStorage();
-            renderItemsList();
-            showToast(isKanji ? `${indicesDesc.length} 件の記録を削除しました` : `${indicesDesc.length} けんの きろくを けしました`, 'success');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-
-            const toast = document.createElement('div');
-            let borderClass = 'border-white text-white';
-            if (type === 'success') borderClass = 'border-emerald-400 text-emerald-200';
-            else if (type === 'error') borderClass = 'border-rose-400 text-rose-200';
-            else borderClass = 'border-amber-400 text-amber-200';
-
-            toast.className = `pointer-events-auto bg-[#060913] border-2 ${borderClass} rounded-md px-4 py-3 text-xs font-bold shadow-xl transition-all duration-300`;
-            toast.textContent = `▶ ${message}`;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        window.onload = function () {
-            initDefaultDates();
-            applyScriptMode();
-            goalRows = loadGoalsFromLocalStorage();
-            renderItemsList();
-        };
-    </script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>

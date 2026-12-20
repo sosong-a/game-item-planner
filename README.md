@@ -33,30 +33,48 @@ GitHub Pages で公開しています。
   - 記録はこのブラウザの `localStorage` に自動保存されます。
   - 別の端末・ブラウザへ移したいときは、JSON ファイルでのバックアップ（エクスポート）と復元（インポート）を使えます。
 
-## ファイル構成
+## 動作確認の方法（VS Code Live Server）
 
-```text
-.
-├── index.html   # アプリ本体（HTML / CSS / JavaScript の単一ファイル構成）
-├── LICENSE      # MIT License
-└── README.md    # このファイル
-```
+このアプリは ES Modules（`<script type="module">`）構成になっているため、HTML ファイルを直接ダブルクリック（`file://`）しても動作しません。ローカル HTTP サーバー経由で開いてください。
 
-Gemini Canvas でそのままプレビュー・編集しやすいように、あえて `index.html` の 1 ファイル構成にしています。
+1. VS Code でこのフォルダを開く
+2. 拡張機能 **Live Server** をインストール（初回のみ）
+3. `index.html` を右クリック → **Open with Live Server**（または画面右下の **Go Live**）をクリック
+
+## ファイル構成と役割（Gemini での修正ガイド）
+
+ファイルを分割しているため、修正したい内容に関係するファイルだけを AI（Gemini など）に渡して修正できます。
+
+| ファイル | 役割 |
+| :--- | :--- |
+| `index.html` | 画面の骨組み（HTML）とファイル構成ガイド |
+| `css/style.css` | RPG ウィンドウ風デザインなどのカスタム CSS |
+| `js/state.js` | アプリ全体で共有するデータ・状態（目標リスト、表示モードなど） |
+| `js/storage.js` | `localStorage` への保存・読込、JSON バックアップの入出力 |
+| `js/utils.js` | ゲーム単位変換（`K/M/B/T/Qa/Qi/Sx/Sp/aa...`）、日付処理、IME 制御、ランク・色判定、トースト通知 |
+| `js/i18n.js` | 漢字／ひらがなの文言辞書と表示モード切り替え |
+| `js/calendar.js` | カレンダーモーダルの表示・月移動・日付選択 |
+| `js/home-view.js` | ホーム画面（ノルマ計算、目標設定フォーム、一覧カード表示、削除モーダル） |
+| `js/detail-view.js` | 詳細画面（日別記録リスト、インライン編集、進捗再計算、自動保存） |
+| `js/main.js` | 起動時の初期化、各ボタン・入力欄へのイベント登録（`addEventListener`） |
+
+### どのファイルを渡せばいいか迷ったとき
+
+1. まず **`index.html`** を Gemini に貼り、やりたいこと（例：「〇〇のボタンを追加したい」「計算方法を変えたい」）を伝えて、**「どのファイルを追加で渡せばいいか教えて」** と聞いてください。
+2. 案内されたファイル（1〜2個）を追加で渡して修正してもらい、VS Code に貼り戻して Live Server で動作を確認します。
 
 ## 使っている技術
 
-- HTML / CSS / JavaScript（ビルド不要の単一ファイル）
+- HTML / CSS / JavaScript（ビルド不要・ES Modules 構成）
 - [Tailwind CSS](https://tailwindcss.com/)（CDN）
 - [Google Fonts](https://fonts.google.com/)（DotGothic16 / Inter / Noto Sans JP）
 - [Font Awesome](https://fontawesome.com/) 6.4.0
 
-## 更新のしかた（Gemini Canvas から反映する場合）
+## 更新のしかた
 
-1. Gemini Canvas でアプリの HTML コードをコピーします。
-2. GitHub でこのリポジトリの `index.html` を開き、編集（鉛筆アイコン）をクリックします。
-3. 中身を貼り付けて置き換え、変更内容のメモを書いて **Commit changes** を押します。
-4. しばらくすると GitHub Pages の公開ページに自動で反映されます。
+1. 上記のガイドに沿って対象ファイルを修正し、Live Server で動作を確認します。
+2. 変更をコミットして `main` ブランチへ反映します（GitHub 上で対象ファイルを直接編集して **Commit changes** しても反映できます）。
+3. しばらくすると GitHub Pages の公開ページに自動で反映されます。
 
 > [!TIP]
 > ブラウザの `localStorage` にデータが保存されるため、別の端末やブラウザではデータは共有されません。大切な記録がある場合は、アプリ内の「JSONで保存」からバックアップを取っておくと安心です。

@@ -1,4 +1,4 @@
-name: Check index.html
+name: Check HTML & JS
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Check HTML structure and inline JS syntax
+      - name: Check HTML structure and JS syntax
         run: |
           node - <<'EOF'
           const fs = require('node:fs');
@@ -65,15 +65,28 @@ jobs:
           const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
           let match;
           let scriptIndex = 0;
-          let checkedCount = 0;
+          let inlineCheckedCount = 0;
 
           while ((match = scriptRegex.exec(html)) !== null) {
             scriptIndex += 1;
             const attrs = match[1] || '';
             const code = match[2] || '';
 
-            // 外部スクリプト (src="...") や空タグはスキップ
-            if (/\bsrc\s*=/i.test(attrs) || !code.trim()) {
+            // 外部スクリプト (src="...") はローカルファイル存在チェックのみ行う
+            const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+            if (srcMatch) {
+              const src = srcMatch[1];
+              if (!/^(?:https?:)?\/\//i.test(src) && !src.startsWith('data:')) {
+                const resolved = path.resolve(path.dirname(target), src.split(/[?#]/)[0]);
+                if (!fs.existsSync(resolved)) {
+                  errors.push(`<script src="${src}"> で参照されているファイルが見つかりません`);
+                }
+              }
+              continue;
+            }
+
+            // 空タグはスキップ
+            if (!code.trim()) {
               continue;
             }
 
@@ -94,9 +107,63 @@ jobs:
             try {
               fs.writeFileSync(tmpFile, paddedCode, 'utf8');
               const res = spawnSync(process.execPath, ['--check', tmpFile], { encoding: 'utf8' });
-              checkedCount += 1;
+              inlineCheckedCount += 1;
               if (res.status !== 0) {
                 errors.push(`インライン <script> #${scriptIndex} (開始行: ${lineOffset + 1}) に構文エラーがあります:\n${(res.stderr || res.stdout).trim()}`);
+              }
+            } finally {
+              fs.rmSync(tmpFile, { force: true });
+            }
+          }
+
+          // 4. ローカル CSS (<link rel="stylesheet" href="...">) の存在チェック
+          const linkRegex = /<link\b([^>]*)>/gi;
+          while ((match = linkRegex.exec(html)) !== null) {
+            const attrs = match[1] || '';
+            if (!/\brel\s*=\s*["']stylesheet["']/i.test(attrs)) {
+              continue;
+            }
+            const hrefMatch = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+            if (!hrefMatch) {
+              continue;
+            }
+            const href = hrefMatch[1];
+            if (!/^(?:https?:)?\/\//i.test(href) && !href.startsWith('data:')) {
+              const resolved = path.resolve(path.dirname(target), href.split(/[?#]/)[0]);
+              if (!fs.existsSync(resolved)) {
+                errors.push(`<link rel="stylesheet" href="${href}"> で参照されているファイルが見つかりません`);
+              }
+            }
+          }
+
+          // 5. js/ 配下の ES Modules (*.js / *.mjs) の構文チェック
+          function collectJsFiles(dir) {
+            if (!fs.existsSync(dir)) return [];
+            const results = [];
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                results.push(...collectJsFiles(fullPath));
+              } else if (entry.isFile() && /\.(?:js|mjs)$/i.test(entry.name)) {
+                results.push(fullPath);
+              }
+            }
+            return results.sort();
+          }
+
+          const jsFiles = collectJsFiles('js');
+          let moduleCheckedCount = 0;
+
+          for (const file of jsFiles) {
+            const code = fs.readFileSync(file, 'utf8');
+            const safeName = file.replace(/[\\/]/g, '__').replace(/\.js$/i, '.mjs');
+            const tmpFile = path.join(os.tmpdir(), `check-module-${safeName}`);
+            try {
+              fs.writeFileSync(tmpFile, code, 'utf8');
+              const res = spawnSync(process.execPath, ['--check', tmpFile], { encoding: 'utf8' });
+              moduleCheckedCount += 1;
+              if (res.status !== 0) {
+                errors.push(`${file} に構文エラーがあります:\n${(res.stderr || res.stdout).trim()}`);
               }
             } finally {
               fs.rmSync(tmpFile, { force: true });
@@ -111,5 +178,8 @@ jobs:
             process.exit(1);
           }
 
-          console.log(`OK: ${target} の基本構造とインライン <script> (${checkedCount} ブロック) に構文エラーはありませんでした。`);
+          console.log(
+            `OK: ${target} の基本構造、インライン <script> (${inlineCheckedCount} ブロック)、` +
+            `外部 JS モジュール (${moduleCheckedCount} ファイル) にエラーはありませんでした。`
+          );
           EOF
