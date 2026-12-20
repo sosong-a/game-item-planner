@@ -3,7 +3,6 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%85%AC%E9%96%8B%E4%B8%AD-brightgreen?logo=githubpages&logoColor=white)](https://sosong-a.github.io/game-item-planner/)
 [![Check HTML & JS](https://github.com/sosong-a/game-item-planner/actions/workflows/check.yml/badge.svg)](https://github.com/sosong-a/game-item-planner/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/github/license/sosong-a/game-item-planner)](./LICENSE)
-[![Last Commit](https://img.shields.io/github/last-commit/sosong-a/game-item-planner)](https://github.com/sosong-a/game-item-planner/commits/main)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-CDN-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
 **アイテム収集 進捗管理（Game Item Quota Calculator）**
